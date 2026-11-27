@@ -7,7 +7,7 @@
 <meta name="description" content="A quiet, distraction-free Markdown reader.">
 <meta name="theme-color" content="#fafafa">
 <meta name="color-scheme" content="only light">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="/manifest.json"> <!-- one installable app (dhvl1992) for everything -->
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -40,6 +40,7 @@
 
   /* ---------- Library ---------- */
   #library { position:fixed; inset:0; overflow-y:auto; padding:calc(env(safe-area-inset-top,0px) + 28px) 20px calc(env(safe-area-inset-bottom,0px) + 40px); }
+  #library { top:var(--topbar-h, 0px); } /* start below the shared top bar */
   .lib-wrap { max-width:640px; margin:0 auto; }
   .lib-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:22px; }
   .lib-head h1 { font-family:var(--ui); font-weight:500; font-size:22px; margin:0; letter-spacing:-.01em; }
@@ -142,7 +143,6 @@
       <button class="btn" id="pasteBtn">Paste text</button>
     </div>
     <div class="drop-hint">or drop Markdown files anywhere</div>
-    <button class="btn hidden" id="installBtn" style="width:100%;margin:-10px 0 24px">Install app on this device</button>
     <div id="books"></div>
   </div>
   <input type="file" id="fileIn" accept=".md,.markdown,.mdown,.txt,text/markdown,text/plain" multiple hidden>
@@ -416,6 +416,7 @@
     document.title = b.title + ' · Quiet Reader';
     $('library').classList.add('hidden');
     $('reader').classList.remove('hidden');
+    window.__topbarOff = true; document.dispatchEvent(new Event('topbar:off')); // reading = full screen, no shared bar
     setChrome(false);
 
     layout(b.pos || 0);
@@ -432,6 +433,7 @@
     closeSheets();
     $('reader').classList.add('hidden');
     $('library').classList.remove('hidden');
+    window.__topbarOff = false; document.dispatchEvent(new Event('topbar:on'));
     renderLibrary();
   }
 
@@ -780,24 +782,13 @@ Remove this guide from the library any time. Happy reading.`;
     }).catch(() => {});
   }
 
-  let installEvt = null;
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    installEvt = e;
-    $('installBtn').classList.remove('hidden');
-  });
-  $('installBtn').onclick = async () => {
-    if (!installEvt) return;
-    installEvt.prompt();
-    try { await installEvt.userChoice; } catch (err) {}
-    installEvt = null;
-    $('installBtn').classList.add('hidden');
-  };
-  window.addEventListener('appinstalled', () => $('installBtn').classList.add('hidden'));
+  // Installing happens from the shared top bar (one app "dhvl1992" for everything)
 
   // Ask the browser not to clear saved books when space is low
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 })();
 </script>
+<!-- Shared top bar (logo → home, account menu): /topbar.js in the hub repo -->
+<script src="/topbar.js"></script>
 </body>
 </html>

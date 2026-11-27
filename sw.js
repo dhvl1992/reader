@@ -1,10 +1,9 @@
 // Quiet Reader — offline cache.
 // To ship an update: change VERSION, commit, push. Phones pick it up on next open.
-const VERSION = 'qr-v3';
+const VERSION = 'qr-v4';
 const SHELL = [
   './',
   './index.html',
-  './manifest.webmanifest',
   './vendor/marked.umd.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -13,10 +12,13 @@ const SHELL = [
   './icons/apple-touch-icon.png'
 ];
 const FONT_CACHE = 'qr-fonts';
+// Shared files from the hub (theme, top bar, app list, install file).
+// Network first so every change reaches this app at once; saved copy only when offline.
+const SHARED = ['/theme.css', '/topbar.js', '/apps.js', '/manifest.json', '/icons/icon-192.png'];
 
 // 1. Install: save the app files
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)));
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL).then(() => c.addAll(SHARED).catch(() => {}))));
 });
 
 // 2. Activate: delete old versions
@@ -40,6 +42,15 @@ self.addEventListener('fetch', (e) => {
       caches.open(FONT_CACHE).then((c) =>
         c.match(req).then((hit) => hit || fetch(req).then((res) => { c.put(req, res.clone()); return res; }))
       )
+    );
+    return;
+  }
+
+  // Shared hub files: network first, saved copy when offline
+  if (url.origin === location.origin && SHARED.includes(url.pathname)) {
+    e.respondWith(
+      fetch(req).then((res) => { if (res.ok) caches.open(VERSION).then((c) => c.put(req, res.clone())); return res; })
+        .catch(() => caches.match(req))
     );
     return;
   }
