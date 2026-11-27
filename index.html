@@ -40,8 +40,8 @@
 
   /* ---------- Library ---------- */
   #library { position:fixed; inset:0; overflow-y:auto; padding:calc(env(safe-area-inset-top,0px) + 28px) 20px calc(env(safe-area-inset-bottom,0px) + 40px); }
-  #library { top:var(--topbar-h, 0px); } /* start below the shared top bar */
-  .lib-wrap { max-width:640px; margin:0 auto; }
+  #library { top:var(--topbar-h, 0px); padding:24px 24px calc(env(safe-area-inset-bottom,0px) + 40px); } /* below the shared bar, same 24px gaps as every app */
+  .lib-wrap { max-width:592px; margin:0 auto; } /* 640px column like every app (minus 24px sides) */
   .lib-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:22px; }
   .lib-head h1 { font-family:var(--ui); font-weight:500; font-size:22px; margin:0; letter-spacing:-.01em; }
   .lib-head .theme-quick { color:var(--muted); font-size:14px; background:var(--soft); padding:8px 16px; border-radius:999px; }
