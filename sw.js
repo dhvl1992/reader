@@ -1,6 +1,6 @@
 // Quiet Reader — offline cache.
 // To ship an update: change VERSION, commit, push. Phones pick it up on next open.
-const VERSION = 'qr-v4';
+const VERSION = 'qr-v5';
 const SHELL = [
   './',
   './index.html',
@@ -14,7 +14,7 @@ const SHELL = [
 const FONT_CACHE = 'qr-fonts';
 // Shared files from the hub (theme, top bar, app list, install file).
 // Network first so every change reaches this app at once; saved copy only when offline.
-const SHARED = ['/theme.css', '/topbar.js', '/apps.js', '/manifest.json', '/icons/icon-192.png'];
+const SHARED = ['/theme.css', '/topbar.js', '/apps.js', '/manifest.json', '/icons/icon-192.png', '/fonts/montserrat.woff'];
 
 // 1. Install: save the app files
 self.addEventListener('install', (e) => {
