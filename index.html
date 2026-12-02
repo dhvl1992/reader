@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Quiet Reader</title>
 <meta name="description" content="A quiet, distraction-free Markdown reader.">
-<meta name="theme-color" content="#121214">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
 <link rel="manifest" href="/manifest.json"> <!-- one installable app (dhvl1992) for everything -->
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -19,9 +20,9 @@
 <style>
   /* ---------- Themes ---------- */
   :root {
-    /* Themes are for reading. Default = Dark, which matches the dhvl1992 look (gold on charcoal, DESIGN.md) */
-    --bg:#fafafa; --fg:#111111; --muted:#757575; --line:#ececec; --panel:#ffffff; --accent:#9a7b45; --soft:#efefef;
-    --ui: 'Montserrat', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    /* Themes are for reading. Default follows the phone: White by day, Dark at night (iPhone-style, DESIGN.md) */
+    --bg:#fafafa; --fg:#111111; --muted:#757575; --line:#ececec; --panel:#ffffff; --accent:#007aff; --soft:rgba(118,118,128,.12);
+    --ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --shadow: 0 1px 2px rgba(0,0,0,.03), 0 6px 20px rgba(0,0,0,.04);
     --font: 'Literata', Georgia, serif;
     --size: 19px; --lh: 1.6; --margin: 28px; --align: left;
@@ -29,7 +30,7 @@
     --bottom: calc(env(safe-area-inset-bottom, 0px) + 38px);
   }
   body.t-sepia { --bg:#f3ead6; --fg:#4e3d2c; --muted:#9a8669; --line:#e2d5b8; --panel:#f8f1e1; --accent:#4e3d2c; --soft:#eadfc6; }
-  body.t-dark  { --bg:#121214; --fg:#e4dfd5; --muted:#958f85; --line:rgba(201,169,110,.16); --panel:#18181b; --accent:#c9a96e; --soft:#1f1f23; --shadow:0 0 0 1px rgba(201,169,110,.16); }
+  body.t-dark  { --bg:#1c1c1e; --fg:#e5e5ea; --muted:#98989f; --line:rgba(84,84,88,.55); --panel:#2c2c2e; --accent:#0a84ff; --soft:rgba(118,118,128,.24); --shadow:none; }
   body.t-black { --bg:#000000; --fg:#b9b6af; --muted:#5f5d58; --line:#1e1e1e; --panel:#111111; --accent:#d0cdc6; --soft:#1a1a1a; --shadow:none; }
 
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -127,33 +128,16 @@
            padding:12px 20px; border-radius:999px; font-size:14px; z-index:20; max-width:90%; text-align:center; }
   #dropzone { position:fixed; inset:12px; border:2px dashed var(--muted); border-radius:16px; z-index:30; display:flex; align-items:center; justify-content:center;
               background:color-mix(in srgb, var(--bg) 85%, transparent); font-size:18px; color:var(--muted); pointer-events:none; }
-  /* ---------- Gold-on-charcoal layer (DESIGN.md): library + controls. The book text keeps its reading font. ---------- */
-  .lib-head h1 { font-weight:300; font-size:20px; text-transform:uppercase; letter-spacing:.24em; }
-  .lib-head h1::after { content:""; display:block; width:32px; height:1px; background:var(--accent); margin-top:16px; }
-  .lib-head .theme-quick, .btn, .sheet .btn { font-family:var(--ui); font-size:11px; font-weight:500; text-transform:uppercase; letter-spacing:.18em;
-                         border-radius:2px; background:transparent; box-shadow:inset 0 0 0 1px var(--line); color:var(--fg); }
-  .lib-head .theme-quick { color:var(--muted); padding:8px 14px; }
-  .sheet .btn { box-shadow:inset 0 0 0 1px var(--accent); color:var(--accent); }
-  .book { border-radius:3px; background:transparent; box-shadow:var(--shadow); }
-  body:not(.t-dark) .book { box-shadow:0 0 0 1px var(--line); }
-  .book .title { text-transform:none; letter-spacing:.01em; font-weight:400; margin:0; line-height:1.4; } /* not the shared page title */
-  .book .title::after { display:none; }
-  .book .sub { margin:4px 0 0; }
-  .book .cover { border-radius:2px; background:transparent; box-shadow:inset 0 0 0 1px var(--line); color:var(--accent); }
-  .book .bar { height:1px; border-radius:0; background:var(--line); }
-  .book .del { font-size:10px; text-transform:uppercase; letter-spacing:.16em; }
-  .seg { background:none; border-radius:0; padding:0; box-shadow:inset 0 -1px 0 var(--line); }
-  .seg button { border-radius:0; font-size:12px; color:var(--muted); }
-  .seg button.on { background:none; box-shadow:inset 0 -1px 0 var(--accent); color:var(--accent); }
-  .sheet { border-radius:3px 3px 0 0; box-shadow:0 -1px 0 var(--line), 0 -20px 40px rgba(0,0,0,.35); }
-  .sheet h3, .set-row label { font-size:11px; text-transform:uppercase; letter-spacing:.18em; }
-  .sheet-bg { background:rgba(0,0,0,.5); }
-  .swatch { border-width:1px; }
-  textarea, input[type=text] { background:transparent; box-shadow:inset 0 0 0 1px var(--line); border-radius:2px; }
-  #topbar .ttl { font-size:11px; text-transform:uppercase; letter-spacing:.2em; }
-  #foot { letter-spacing:.14em; }
-  #toast { border-radius:2px; font-family:var(--ui); font-size:13px; }
-  #dropzone { border:1px solid var(--accent); border-radius:3px; }
+  /* ---------- iPhone layer (DESIGN.md): library + controls. The book text keeps its reading font. ---------- */
+  .lib-head h1 { font-size:34px; font-weight:700; letter-spacing:-.025em; }
+  .book { border-radius:14px; }
+  .book .title { font-size:17px; font-weight:600; letter-spacing:-.01em; margin:0; } /* a book name, not the shared page title */
+  .book .sub { margin:2px 0 0; }
+  .btn, .sheet .btn { border-radius:12px; font-weight:600; }
+  .seg { border-radius:9px; padding:2px; }
+  .seg button { border-radius:7px; }
+  .sheet { border-radius:14px 14px 0 0; }
+  .sheet h3 { font-weight:600; }
 </style>
 </head>
 <body>
@@ -202,7 +186,7 @@
     <div style="display:flex;gap:12px" id="themes">
       <button class="swatch" data-t="white" style="background:#fafafa" aria-label="White"></button>
       <button class="swatch" data-t="sepia" style="background:#f3ead6" aria-label="Sepia"></button>
-      <button class="swatch" data-t="dark"  style="background:#121214" aria-label="Dark"></button>
+      <button class="swatch" data-t="dark"  style="background:#1c1c1e" aria-label="Dark"></button>
       <button class="swatch" data-t="black" style="background:#000" aria-label="Black"></button>
     </div>
   </div>
@@ -258,7 +242,7 @@
     georgia:  "Georgia, 'Times New Roman', serif",
     atkinson: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
   };
-  const DEFAULT_SET = { theme:'dark', font:'atkinson', size:19, lh:1.6, margin:28, align:'left', foot:0 };
+  const DEFAULT_SET = { theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'white', font:'atkinson', size:19, lh:1.6, margin:28, align:'left', foot:0 };
 
   const S = {
     books: [],          // {id, title, text, pos, pct, added, opened}
