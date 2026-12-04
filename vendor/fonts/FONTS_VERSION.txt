@@ -1,0 +1,2 @@
+@fontsource/literata 5.3.0
+source: npm registry tarball fontsource-literata-5.3.0.tgz
