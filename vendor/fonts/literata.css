@@ -1,0 +1,6 @@
+/* Literata (SIL Open Font License 1.1), hosted in this repo so no font loads from Google.
+   The .woff2 files are copied here by .github/workflows/vendor-fonts.yml.
+   Until they exist, the reader falls back to Georgia. */
+@font-face{font-family:'Literata'; font-style:normal; font-weight:400; font-display:swap; src:url('literata-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Literata'; font-style:normal; font-weight:600; font-display:swap; src:url('literata-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Literata'; font-style:italic; font-weight:400; font-display:swap; src:url('literata-latin-400-italic.woff2') format('woff2')}
