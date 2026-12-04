@@ -29,4 +29,5 @@ Books and reading position are saved on the device (browser storage), not on any
 | `sw.js` | Offline cache |
 | `manifest.webmanifest` | App name, icon, full-screen mode |
 | `icons/` | App icons |
+| `vendor/fonts/` | Literata reading font, hosted here (copied by `.github/workflows/vendor-fonts.yml`; no Google Fonts) |
 | `vendor/marked.umd.js` | Markdown parser ([marked](https://github.com/markedjs/marked), MIT — see `marked.LICENSE`) |

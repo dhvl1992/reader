@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Quiet Reader</title>
+<title>Quiet Reader · dhvl1992</title>
 <meta name="description" content="A quiet, distraction-free Markdown reader.">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -13,9 +13,8 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<!-- Literata is hosted in this repo (vendor/fonts/), copied by .github/workflows/vendor-fonts.yml. No outside fonts (DESIGN.md rule 11). -->
+<link rel="stylesheet" href="vendor/fonts/literata.css">
 <script src="vendor/marked.umd.js"></script>
 <style>
   /* ---------- Themes ---------- */
@@ -77,9 +76,9 @@
   #content a { color:inherit; text-decoration-color:var(--muted); text-underline-offset:2px; }
   #content img { max-width:100%; max-height:var(--vph, 70vh); display:block; margin:1em auto; break-inside:avoid; }
   #content blockquote { margin:1em 0; padding-left:1em; border-left:3px solid var(--line); color:var(--muted); font-style:italic; }
-  #content pre { font-family:'JetBrains Mono', ui-monospace, monospace; font-size:.78em; line-height:1.5; white-space:pre-wrap; word-break:break-word;
+  #content pre { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.78em; line-height:1.5; white-space:pre-wrap; word-break:break-word;
                  background:color-mix(in srgb, var(--fg) 6%, transparent); padding:.8em 1em; border-radius:6px; text-align:left; }
-  #content code { font-family:'JetBrains Mono', ui-monospace, monospace; font-size:.85em; }
+  #content code { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.85em; }
   #content :not(pre) > code { background:color-mix(in srgb, var(--fg) 8%, transparent); padding:.1em .3em; border-radius:4px; }
   #content ul, #content ol { padding-left:1.4em; margin:0 0 .9em; }
   #content li { margin:.25em 0; }
@@ -121,7 +120,7 @@
   .toc a.here { font-weight:600; }
   .toc a span { float:right; color:var(--muted); font-family:var(--ui); font-size:12px; font-weight:400; }
   textarea, input[type=text] { width:100%; background:var(--soft); color:var(--fg); border:0; border-radius:16px; padding:14px; font:15px/1.5 var(--ui); outline:none; }
-  textarea { height:40vh; resize:vertical; margin-top:10px; font-family:'JetBrains Mono',monospace; font-size:13px; }
+  textarea { height:40vh; resize:vertical; margin-top:10px; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:13px; }
   .sheet .btn { width:100%; margin-top:16px; background:var(--accent); color:#fff; box-shadow:none; }
 
   #toast { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 70px); transform:translateX(-50%); background:var(--fg); color:var(--bg);

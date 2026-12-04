@@ -1,10 +1,11 @@
 // Quiet Reader — offline cache.
 // To ship an update: change VERSION, commit, push. Phones pick it up on next open.
-const VERSION = 'qr-v6';
+const VERSION = 'qr-v7';
 const SHELL = [
   './',
   './index.html',
   './vendor/marked.umd.js',
+  './vendor/fonts/literata.css',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/maskable-192.png',
@@ -36,8 +37,8 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Google Fonts: cache forever after first download
-  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+  // Our own font files (vendor/fonts/*.woff2): cache forever after first download
+  if (url.origin === location.origin && url.pathname.includes('/vendor/fonts/') && url.pathname.endsWith('.woff2')) {
     e.respondWith(
       caches.open(FONT_CACHE).then((c) =>
         c.match(req).then((hit) => hit || fetch(req).then((res) => { c.put(req, res.clone()); return res; }))
