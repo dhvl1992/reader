@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Quiet Reader · dhvl1992</title>
-<meta name="description" content="A quiet, distraction-free Markdown reader.">
+<meta name="description" content="A quiet Markdown reader that plays your text one sentence at a time, scene by scene.">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
@@ -15,128 +15,173 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Literata is hosted in this repo (vendor/fonts/), copied by .github/workflows/vendor-fonts.yml. No outside fonts (DESIGN.md rule 11). -->
 <link rel="stylesheet" href="vendor/fonts/literata.css">
-<script src="vendor/marked.umd.js"></script>
 <style>
-  /* ---------- Themes ---------- */
+  /* ---------- Library (iPhone style, DESIGN.md). Follows the phone: light by day, dark at night ---------- */
   :root {
-    /* Themes are for reading. Default follows the phone: White by day, Dark at night (iPhone-style, DESIGN.md) */
-    --bg:#fafafa; --fg:#111111; --muted:#757575; --line:#ececec; --panel:#ffffff; --accent:#007aff; --soft:rgba(118,118,128,.12);
+    --bg:#f2f2f7; --fg:#111111; --muted:#757575; --line:#e5e5ea; --panel:#ffffff; --accent:#007aff; --soft:rgba(118,118,128,.12);
     --ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --shadow: 0 1px 2px rgba(0,0,0,.03), 0 6px 20px rgba(0,0,0,.04);
-    --font: 'Literata', Georgia, serif;
-    --size: 19px; --lh: 1.6; --margin: 28px; --align: left;
-    --top: calc(env(safe-area-inset-top, 0px) + 40px);
-    --bottom: calc(env(safe-area-inset-bottom, 0px) + 38px);
   }
-  body.t-sepia { --bg:#f3ead6; --fg:#4e3d2c; --muted:#9a8669; --line:#e2d5b8; --panel:#f8f1e1; --accent:#4e3d2c; --soft:#eadfc6; }
-  body.t-dark  { --bg:#1c1c1e; --fg:#e5e5ea; --muted:#98989f; --line:rgba(84,84,88,.55); --panel:#2c2c2e; --accent:#0a84ff; --soft:rgba(118,118,128,.24); --shadow:none; }
-  body.t-black { --bg:#000000; --fg:#b9b6af; --muted:#5f5d58; --line:#1e1e1e; --panel:#111111; --accent:#d0cdc6; --soft:#1a1a1a; --shadow:none; }
-
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#000000; --fg:#e5e5ea; --muted:#98989f; --line:rgba(84,84,88,.55); --panel:#1c1c1e; --accent:#0a84ff; --soft:rgba(118,118,128,.24); --shadow:none; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
+  * { box-sizing:border-box; min-width:0; -webkit-tap-highlight-color:transparent; }
   html, body { margin:0; height:100%; background:var(--bg); color:var(--fg); }
-  body { font-family:var(--ui); -webkit-font-smoothing:antialiased; overflow:hidden; transition:background .2s, color .2s; }
+  body { font-family:var(--ui); -webkit-font-smoothing:antialiased; overflow:hidden; }
   button { font:inherit; color:inherit; background:none; border:0; cursor:pointer; }
   .hidden { display:none !important; }
 
-  /* ---------- Library ---------- */
-  #library { position:fixed; inset:0; overflow-y:auto; padding:calc(env(safe-area-inset-top,0px) + 28px) 20px calc(env(safe-area-inset-bottom,0px) + 40px); }
-  #library { top:var(--topbar-h, 0px); padding:24px 24px calc(env(safe-area-inset-bottom,0px) + 40px); } /* below the shared bar, same 24px gaps as every app */
-  .lib-wrap { max-width:592px; margin:0 auto; } /* 640px column like every app (minus 24px sides) */
-  .lib-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:22px; }
-  .lib-head h1 { font-family:var(--ui); font-weight:500; font-size:22px; margin:0; letter-spacing:-.01em; }
-  .lib-head .theme-quick { color:var(--muted); font-size:14px; background:var(--soft); padding:8px 16px; border-radius:999px; }
+  #library { position:fixed; inset:0; top:var(--topbar-h, 0px); overflow-y:auto; padding:24px 24px calc(env(safe-area-inset-bottom,0px) + 40px); }
+  .lib-wrap { max-width:592px; margin:0 auto; }
+  .lib-head { margin-bottom:22px; }
+  .lib-head h1 { font-size:34px; font-weight:700; letter-spacing:-.025em; margin:0; }
+  .lib-head p { margin:6px 0 0; color:var(--muted); font-size:15px; line-height:1.45; }
   .actions { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:28px; }
-  .btn { border:0; background:var(--panel); box-shadow:var(--shadow); min-height:48px; padding:12px 16px; border-radius:999px; font-size:15px; text-align:center; }
+  .btn { border:0; background:var(--panel); box-shadow:var(--shadow); min-height:48px; padding:12px 16px; border-radius:12px; font-size:15px; font-weight:600; text-align:center; }
   .btn:active { transform:scale(.98); }
+  .btn:focus-visible, .book:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
   .drop-hint { color:var(--muted); font-size:13px; text-align:center; margin:-14px 0 24px; }
-  .book { display:flex; align-items:center; gap:14px; padding:16px; margin-bottom:12px; background:var(--panel); border-radius:24px; box-shadow:var(--shadow); cursor:pointer; }
-  .book .cover { width:42px; height:58px; flex:none; border-radius:8px; background:var(--soft); color:var(--fg); display:flex; align-items:center; justify-content:center; font-family:'Literata',serif; font-size:20px; opacity:.88; }
+  .book { display:flex; align-items:center; gap:14px; padding:16px; margin-bottom:12px; background:var(--panel); border-radius:14px; box-shadow:var(--shadow); cursor:pointer; }
+  .book .cover { width:42px; height:58px; flex:none; border-radius:8px; color:#fff; display:flex; align-items:center; justify-content:center; font-family:'Literata',serif; font-size:20px; background:hsl(var(--bh) 42% 32%); }
   .book .meta { flex:1; min-width:0; }
-  .book .title { font-size:17px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .book .sub { color:var(--muted); font-size:13px; margin-top:4px; }
+  .book .title { font-size:17px; font-weight:600; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .book .sub { color:var(--muted); font-size:13px; margin-top:2px; }
   .book .bar { height:4px; background:var(--soft); border-radius:2px; margin-top:8px; overflow:hidden; }
   .book .bar i { display:block; height:100%; background:var(--accent); }
   .book .del { color:var(--muted); font-size:13px; padding:8px; }
   .book .del.armed { color:#c0392b; }
   .empty { color:var(--muted); text-align:center; padding:40px 0; font-size:15px; }
+  .guide { margin-top:28px; color:var(--muted); font-size:13.5px; line-height:1.55; border-top:1px solid var(--line); padding-top:16px; }
+  .guide b { color:var(--fg); font-weight:600; }
+  .guide code { background:var(--soft); padding:1px 5px; border-radius:5px; font-size:12.5px; }
 
-  /* ---------- Reader ---------- */
-  #reader { position:fixed; inset:0; }
-  #vp { position:absolute; top:var(--top); bottom:var(--bottom); left:50%; transform:translateX(-50%);
-        width:min(calc(100% - 2 * var(--margin)), 720px); overflow:hidden; }
-  #content { height:100%; column-fill:auto; font-family:var(--font); font-size:var(--size); line-height:var(--lh);
-             text-align:var(--align); hyphens:auto; -webkit-hyphens:auto; overflow-wrap:break-word; will-change:transform; }
-  #content > :first-child { margin-top:0; }
-  #content p { margin:0 0 .9em; }
-  #content h1, #content h2, #content h3, #content h4 { font-weight:600; line-height:1.25; text-align:left; break-after:avoid; hyphens:manual; }
-  #content h1 { font-size:1.6em; margin:0 0 .8em; }
-  #content h2 { font-size:1.3em; margin:1.4em 0 .6em; }
-  #content h3 { font-size:1.12em; margin:1.2em 0 .5em; }
-  #content h4 { font-size:1em; margin:1em 0 .4em; }
-  #content a { color:inherit; text-decoration-color:var(--muted); text-underline-offset:2px; }
-  #content img { max-width:100%; max-height:var(--vph, 70vh); display:block; margin:1em auto; break-inside:avoid; }
-  #content blockquote { margin:1em 0; padding-left:1em; border-left:3px solid var(--line); color:var(--muted); font-style:italic; }
-  #content pre { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.78em; line-height:1.5; white-space:pre-wrap; word-break:break-word;
-                 background:color-mix(in srgb, var(--fg) 6%, transparent); padding:.8em 1em; border-radius:6px; text-align:left; }
-  #content code { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.85em; }
-  #content :not(pre) > code { background:color-mix(in srgb, var(--fg) 8%, transparent); padding:.1em .3em; border-radius:4px; }
-  #content ul, #content ol { padding-left:1.4em; margin:0 0 .9em; }
-  #content li { margin:.25em 0; }
-  #content hr { border:0; text-align:center; margin:1.6em 0; }
-  #content hr::after { content:'⁂'; color:var(--muted); }
-  #content table { border-collapse:collapse; font-size:.85em; margin:1em 0; break-inside:avoid; display:block; max-width:100%; overflow-x:auto; }
-  #content th, #content td { border:1px solid var(--line); padding:.35em .6em; text-align:left; }
-
-  /* Footer — faint progress, tap to change */
-  #foot { position:absolute; left:0; right:0; bottom:calc(env(safe-area-inset-bottom,0px) + 10px); text-align:center;
-          font-size:12px; color:var(--muted); letter-spacing:.02em; user-select:none; padding:6px; }
-
-  /* Chrome (hidden by default) */
-  .chrome { position:absolute; left:0; right:0; background:var(--panel); z-index:5; transition:opacity .15s; }
-  #topbar { top:0; padding:calc(env(safe-area-inset-top,0px) + 6px) 8px 6px; display:flex; align-items:center; gap:4px; border-bottom:1px solid var(--line); }
-  #topbar .ttl { flex:1; text-align:center; font-size:14px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .ib { padding:10px 12px; border-radius:10px; font-size:15px; }
-  .ib:active { background:var(--line); }
-  #botbar { bottom:0; padding:12px 18px calc(env(safe-area-inset-bottom,0px) + 14px); border-top:1px solid var(--line); }
-  #botbar .row { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-top:6px; }
-  input[type=range] { width:100%; accent-color:var(--accent); }
-
-  /* Sheets (settings / contents / paste) */
   .sheet-bg { position:fixed; inset:0; background:rgba(0,0,0,.25); z-index:10; }
   .sheet { position:fixed; left:50%; bottom:0; transform:translateX(-50%); width:min(100%, 560px); max-height:80%; overflow-y:auto;
-           background:var(--panel); color:var(--fg); z-index:11; border-radius:24px 24px 0 0; padding:24px 24px calc(env(safe-area-inset-bottom,0px) + 22px);
-           box-shadow:0 -6px 30px rgba(0,0,0,.15); }
-  .sheet h3 { margin:0 0 14px; font-size:15px; color:var(--muted); font-weight:400; }
-  .set-row { display:flex; align-items:center; gap:10px; margin:14px 0; }
-  .set-row label { width:84px; font-size:14px; color:var(--muted); flex:none; }
-  .seg { display:flex; flex:1; gap:4px; padding:4px; background:var(--soft); border-radius:999px; }
-  .seg button { flex:1; padding:10px 4px; font-size:14px; border-radius:999px; }
-  .seg button.on { background:var(--panel); box-shadow:var(--shadow); }
-  .swatch { width:40px; height:40px; border-radius:50%; border:2px solid var(--line); flex:none; }
-  .swatch.on { border-color:var(--accent); box-shadow:0 0 0 2px var(--bg) inset; }
-  .toc a { display:block; padding:11px 0; border-bottom:1px solid var(--line); color:inherit; text-decoration:none; font-family:'Literata',serif; font-size:16px; }
-  .toc a.l2 { padding-left:14px; font-size:15px; }
-  .toc a.l3 { padding-left:28px; font-size:14px; color:var(--muted); }
-  .toc a.here { font-weight:600; }
-  .toc a span { float:right; color:var(--muted); font-family:var(--ui); font-size:12px; font-weight:400; }
-  textarea, input[type=text] { width:100%; background:var(--soft); color:var(--fg); border:0; border-radius:16px; padding:14px; font:15px/1.5 var(--ui); outline:none; }
-  textarea { height:40vh; resize:vertical; margin-top:10px; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:13px; }
+           background:var(--panel); color:var(--fg); z-index:11; border-radius:14px 14px 0 0; padding:24px 24px calc(env(safe-area-inset-bottom,0px) + 22px); box-shadow:0 -6px 30px rgba(0,0,0,.15); }
+  .sheet h3 { margin:0 0 14px; font-size:15px; color:var(--muted); font-weight:600; }
+  .sheet input[type=text], .sheet textarea { width:100%; background:var(--soft); color:var(--fg); border:0; border-radius:12px; padding:14px; font:16px/1.5 var(--ui); outline:none; }
+  .sheet textarea { height:40vh; resize:vertical; margin-top:10px; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:14px; }
   .sheet .btn { width:100%; margin-top:16px; background:var(--accent); color:#fff; box-shadow:none; }
-
   #toast { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 70px); transform:translateX(-50%); background:var(--fg); color:var(--bg);
-           padding:12px 20px; border-radius:999px; font-size:14px; z-index:20; max-width:90%; text-align:center; }
+           padding:12px 20px; border-radius:999px; font-size:14px; z-index:40; max-width:90%; text-align:center; }
   #dropzone { position:fixed; inset:12px; border:2px dashed var(--muted); border-radius:16px; z-index:30; display:flex; align-items:center; justify-content:center;
               background:color-mix(in srgb, var(--bg) 85%, transparent); font-size:18px; color:var(--muted); pointer-events:none; }
-  /* ---------- iPhone layer (DESIGN.md): library + controls. The book text keeps its reading font. ---------- */
-  .lib-head h1 { font-size:34px; font-weight:700; letter-spacing:-.025em; }
-  .book { border-radius:14px; }
-  .book .title { font-size:17px; font-weight:600; letter-spacing:-.01em; margin:0; } /* a book name, not the shared page title */
-  .book .sub { margin:2px 0 0; }
-  .btn, .sheet .btn { border-radius:12px; font-weight:600; }
-  .seg { border-radius:9px; padding:2px; }
-  .seg button { border-radius:7px; }
-  .sheet { border-radius:14px 14px 0 0; }
-  .sheet h3 { font-weight:600; }
+
+  /* ---------- Stage (reading view) ---------- */
+  #stage { z-index:20; font-family:'Literata', Georgia, serif; }
+  #stage button { min-height:38px; border-radius:10px; border:1px solid rgba(255,255,255,.22); padding:0 12px; font:700 13px var(--ui); color:#f7f3ea; }
+  #stage button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+  #stage #where { border:0; }
+
+#stage{position:fixed;inset:0;height:100dvh;display:none;flex-direction:column;color:#f7f3ea;background:hsl(var(--h,220) 42% 13%);transition:background 1s ease;overflow:hidden;user-select:none;--fs:1}
+#stage.on{display:flex}
+#glow{position:absolute;inset:-20%;background:radial-gradient(circle at var(--gx,70%) var(--gy,35%),hsl(var(--h) 70% 34% / .6),transparent 55%);transition:all 1.2s ease;pointer-events:none}
+#wipe{position:absolute;inset:0;background:linear-gradient(90deg,transparent,hsl(var(--h) 80% 60% / .35),transparent);transform:translateX(-100%);pointer-events:none}
+#wipe.go{animation:wipe .9s ease forwards}
+@keyframes wipe{to{transform:translateX(100%)}}
+#top{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px max(4vw,16px);font:600 13px var(--ui)}
+#top .t{opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0;background:none;color:inherit;padding:0;min-height:38px;font:600 13px var(--ui);text-align:start;cursor:default}
+#top button{border-color:rgba(255,255,255,.22);color:#f7f3ea;min-height:38px;padding:0 12px;font-size:13px}
+#tools{display:flex;gap:6px;flex:none}
+#main{position:relative;flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);grid-template-rows:minmax(0,1fr);gap:clamp(20px,4vw,56px);padding:0 max(5vw,20px) 8px;max-width:1280px;width:100%;margin:0 auto}
+#read{min-height:0;overflow-y:auto;display:flex;flex-direction:column;padding:12px 4px;scrollbar-width:thin}
+#readIn{margin-block:auto}
+#kind{font:700 13px var(--ui);display:flex;gap:8px;align-items:center;min-height:28px;color:hsl(var(--h) 90% 78%)}
+#kind .pill{padding:4px 10px;border-radius:99px;background:hsl(var(--h) 80% 62%);color:#111}
+#prev{font-size:calc(clamp(15px,1.6vw,18px)*var(--fs));line-height:1.45;opacity:.38;margin:12px 0 16px;max-width:60ch}
+#now{font-size:calc(clamp(23px,3vw,38px)*var(--fs));line-height:1.32;max-width:30ch;text-wrap:pretty}
+#now .w{display:inline-block;opacity:0;transform:translateY(.3em);animation:up .45s ease forwards}
+@keyframes up{to{opacity:1;transform:none}}
+#now .num{color:hsl(var(--h) 95% 72%);font-weight:700}
+#now .key{font-weight:700;text-decoration:underline;text-decoration-color:hsl(var(--h) 90% 65% / .7);text-underline-offset:.18em;text-decoration-thickness:2px}
+#now .name{color:#ffd9a8;font-weight:600}
+#now .turn{color:hsl(calc(var(--h) + 160) 90% 78%)}
+#now .conj{font-style:italic;font-weight:700;background:hsl(calc(var(--h) + 160) 55% 38%);padding:0 .25em;border-radius:6px}
+#now .term{color:hsl(var(--h) 90% 75%);font-weight:700}
+#stage.heading #now{font:800 calc(clamp(36px,6vw,80px)*var(--fs))/1.04 var(--ui);max-width:16ch;text-wrap:balance}
+#stage.heading #prev{display:none}
+#stage.question #now{font-style:italic}
+#stage.quote #now{font-style:italic;padding-left:.8em;border-left:5px solid hsl(var(--h) 80% 65%)}
+#hint{margin-top:22px;font:600 12px var(--ui);opacity:.45}
+
+
+#panel{min-height:0;display:flex;flex-direction:column;gap:12px;padding:12px 0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent}
+#panel>.card{flex:none}
+#panel>.map{flex:0 1 auto;min-height:110px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent}
+.card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:16px 18px;animation:pop .45s ease both}
+.card.map{animation:none;background:rgba(0,0,0,.14);border-color:rgba(255,255,255,.1)}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.97)}}
+.cap{font:700 12px var(--ui);color:hsl(var(--h) 90% 78%);margin-bottom:8px}
+.toc{list-style:none;margin:0;padding:0;display:grid;gap:4px;font:600 14px/1.3 var(--ui)}
+.toc>li{opacity:.5}
+.toc>li.cur{opacity:1}
+.toc .ch{display:flex;gap:8px;align-items:baseline}
+.toc .ch::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;border:2px solid currentColor;transform:translateY(-1px)}
+.toc>li.done .ch::before{background:currentColor}
+.toc>li.cur .ch{color:hsl(var(--h) 95% 80%);font-weight:800}
+.toc>li.cur .ch::before{background:hsl(var(--h) 95% 70%);border-color:transparent}
+.toc ol{list-style:none;margin:6px 0 6px 4px;padding:0 0 0 12px;border-left:2px solid rgba(255,255,255,.15);display:grid;gap:3px;font-weight:500;font-size:13.5px}
+.toc ol li{opacity:.55}.toc ol li.done{opacity:.8}.toc ol li.done::after{content:" ✓";color:hsl(var(--h) 90% 72%)}
+.toc ol li.cur{opacity:1;font-weight:800;color:#fff;margin-left:-14px;padding-left:12px;border-left:3px solid hsl(var(--h) 95% 70%)}
+.toc .more{opacity:.4;font-size:12px}
+.toc [data-i]{cursor:pointer}.toc [data-i]:hover{opacity:1;text-decoration:underline}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px}
+.stat b{display:block;font:800 clamp(28px,3.6vw,46px)/1 var(--ui);color:hsl(var(--h) 95% 74%);white-space:nowrap}
+.stat span{font-size:15px;opacity:.85}
+.termc b{display:block;font:800 clamp(26px,3.2vw,40px)/1.05 var(--ui);color:hsl(var(--h) 95% 76%);margin-bottom:8px;text-wrap:balance}
+.termc p{margin:0;font-size:16px;opacity:.9}
+.split{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:stretch}
+.split div{border-radius:14px;padding:12px;font-size:15px;line-height:1.4}
+.split small{display:block;font:700 11px var(--ui);opacity:.7;margin-bottom:4px}
+.split .a{background:rgba(255,255,255,.08)}
+.split .b{background:hsl(calc(var(--h) + 160) 55% 35% / .75)}
+.split i{align-self:center;font:800 13px var(--ui);opacity:.8}
+.check{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.check li{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.4;opacity:.45}
+.check li::before{content:attr(data-n);flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid hsl(var(--h) 80% 70%);font:800 12px var(--ui)}
+.check li.done{opacity:.7}.check li.done::before{content:"✓";background:hsl(var(--h) 80% 62%);color:#111;border-color:transparent}
+.check li.cur{opacity:1;font-weight:600}.check li.cur::before{background:#fff;color:#111}
+.qc{display:flex;gap:14px;align-items:center}
+.qc b{font:800 56px/1 var(--ui);color:hsl(var(--h) 95% 76%)}
+.qc p{margin:0;font-style:italic;font-size:16px}
+.qc.pin b{font-size:32px}
+.ppl{display:grid;gap:10px}
+.per{display:flex;gap:12px;align-items:center}
+.per .av{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:800 16px var(--ui);background:hsl(var(--ph) 70% 62%);color:#111}
+.per .nm{font:800 17px/1.2 var(--ui)}
+.per .sub{font-size:13.5px;opacity:.8;line-height:1.35}
+.per .tag{font:800 10.5px var(--ui);padding:2px 7px;border-radius:99px;background:#fff;color:#111;margin-left:6px;vertical-align:2px}
+.others{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;font:600 12.5px var(--ui)}
+.others span{padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.1);opacity:.8}
+.tl{position:relative;height:74px;margin:6px 8px 0}
+.tl::before{content:"";position:absolute;left:0;right:0;top:30px;height:2px;background:rgba(255,255,255,.3)}
+.tl span{position:absolute;top:22px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;font:700 12px var(--ui);opacity:.6;white-space:nowrap}
+.tl span::before{content:"";width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.7)}
+.tl span.cur{opacity:1;font-size:15px;color:hsl(var(--h) 95% 78%)}
+.tl span.cur::before{background:hsl(var(--h) 95% 70%);box-shadow:0 0 0 5px hsl(var(--h) 95% 70% / .25)}
+.big{font:800 clamp(36px,5vw,64px)/1 var(--ui);color:hsl(var(--h) 95% 76%)}
+
+
+#road{position:relative;display:flex;gap:3px;height:34px;align-items:center;padding:0 max(4vw,16px) env(safe-area-inset-bottom)}
+#road a{flex:var(--n) 1 0;height:8px;border-radius:4px;background:hsl(var(--ph) 60% 55% / .35);position:relative;cursor:pointer;transition:height .3s}
+#road a.past{background:hsl(var(--ph) 70% 60% / .8)}
+#road a.cur{height:14px;background:hsl(var(--ph) 85% 65%)}
+#road a i{position:absolute;top:0;bottom:0;left:0;background:#fff;border-radius:4px;opacity:.85}
+@media(max-width:820px){
+  #top{padding:8px 14px}
+  #main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:10px;padding:0 16px 6px}
+  #panel{max-height:40dvh;padding:0;gap:8px}
+  #panel>.map{display:none}
+  #top .t{cursor:pointer;text-decoration:underline dotted rgba(255,255,255,.4);text-underline-offset:4px}
+  #stage.showmap #panel>.map{display:block;position:fixed;z-index:5;top:58px;left:12px;right:12px;bottom:46px;max-height:none;padding:16px;background:hsl(var(--h) 40% 10%);overflow-y:auto}
+  #stage.showmap .toc>li,#stage.showmap .toc ol li,#stage.showmap .toc .more{display:revert}
+  .card{padding:12px 14px;border-radius:14px}
+  .qc b{font-size:40px}#hint{display:none}
+  .toc>li:not(.cur){display:none}.toc ol li:not(.cur):not(.near){display:none}.toc .more{display:none}
+  .stat b{font-size:30px}.termc b{font-size:24px}
+}
+
 </style>
 </head>
 <body>
@@ -146,7 +191,7 @@
   <div class="lib-wrap">
     <div class="lib-head">
       <h1>Library</h1>
-      <button class="theme-quick" id="libTheme">Theme</button>
+      <p>Your text plays one sentence at a time. Each paragraph gets its own colour, and the side shows a map of the book plus a card when a sentence earns one.</p>
     </div>
     <div class="actions">
       <button class="btn" id="openBtn">Open .md file</button>
@@ -154,650 +199,533 @@
     </div>
     <div class="drop-hint">or drop Markdown files anywhere</div>
     <div id="books"></div>
+    <div class="guide">
+      <b>Markdown works best.</b> <code># Title</code> is the book title, <code>## …</code> a chapter, <code>### …</code> or a <code>**bold line**</code> a section, <code>---</code> a new scene, <code>&gt; quote</code> a quote, and <code>**bold words**</code> stay highlighted. Plain text works too: lines like "Chapter 2: …" and "Bite 3: …" are picked up.<br>
+      <b>Move:</b> tap the right side, swipe, Space, Enter or →. Back: tap the left side or ←. <b>Esc</b> returns here. Your place in every book is saved on this device.
+    </div>
   </div>
   <input type="file" id="fileIn" accept=".md,.markdown,.mdown,.txt,text/markdown,text/plain" multiple hidden>
 </section>
 
-<!-- ========== READER ========== -->
-<section id="reader" class="hidden">
-  <div id="vp"><article id="content"></article></div>
-  <div id="foot"></div>
-
-  <div id="topbar" class="chrome hidden">
-    <button class="ib" id="backBtn" aria-label="Library">‹ Library</button>
-    <div class="ttl" id="bookTitle"></div>
-    <button class="ib" id="tocBtn" aria-label="Contents">☰</button>
-    <button class="ib" id="fsBtn" aria-label="Full screen">⤢</button>
-    <button class="ib" id="aaBtn" aria-label="Text settings">Aa</button>
+<!-- ========== STAGE ========== -->
+<section id="stage" aria-live="polite">
+  <div id="glow"></div><div id="wipe"></div>
+  <div id="top">
+    <button class="t" id="where" type="button" aria-label="Show chapter map"></button>
+    <span id="tools">
+      <button id="small" type="button" aria-label="Smaller text">A−</button>
+      <button id="big" type="button" aria-label="Bigger text">A+</button>
+      <button id="exit" type="button">‹ Library</button>
+    </span>
   </div>
-  <div id="botbar" class="chrome hidden">
-    <input type="range" id="seek" min="1" max="1" value="1">
-    <div class="row"><span id="seekLabel"></span><span id="seekLeft"></span></div>
+  <div id="main">
+    <div id="read"><div id="readIn">
+      <div id="kind"></div>
+      <div id="prev"></div>
+      <div id="now"></div>
+      <div id="hint">tap or press Space →</div>
+    </div></div>
+    <aside id="panel" aria-label="Map and picture of this sentence"></aside>
   </div>
+  <nav id="road" aria-label="Paragraphs"></nav>
 </section>
 
 <!-- ========== SHEETS ========== -->
 <div id="sheetBg" class="sheet-bg hidden"></div>
-
-<div id="aaSheet" class="sheet hidden">
-  <h3>Display</h3>
-  <div class="set-row"><label>Theme</label>
-    <div style="display:flex;gap:12px" id="themes">
-      <button class="swatch" data-t="white" style="background:#fafafa" aria-label="White"></button>
-      <button class="swatch" data-t="sepia" style="background:#f3ead6" aria-label="Sepia"></button>
-      <button class="swatch" data-t="dark"  style="background:#1c1c1e" aria-label="Dark"></button>
-      <button class="swatch" data-t="black" style="background:#000" aria-label="Black"></button>
-    </div>
-  </div>
-  <div class="set-row"><label>Font</label>
-    <div class="seg" id="fonts">
-      <button data-f="literata" style="font-family:Literata,serif">Literata</button>
-      <button data-f="georgia" style="font-family:Georgia,serif">Georgia</button>
-      <button data-f="atkinson" style="font-family:system-ui,Roboto,sans-serif">Sans</button>
-    </div>
-  </div>
-  <div class="set-row"><label>Size</label>
-    <button class="ib" id="sizeDown" style="font-size:13px">A−</button>
-    <input type="range" id="sizeIn" min="14" max="30" step="1">
-    <button class="ib" id="sizeUp" style="font-size:19px">A+</button>
-  </div>
-  <div class="set-row"><label>Spacing</label>
-    <div class="seg" id="lhs"><button data-v="1.4">Tight</button><button data-v="1.6">Normal</button><button data-v="1.9">Loose</button></div>
-  </div>
-  <div class="set-row"><label>Margins</label>
-    <div class="seg" id="margins"><button data-v="16">Narrow</button><button data-v="28">Normal</button><button data-v="48">Wide</button></div>
-  </div>
-  <div class="set-row"><label>Align</label>
-    <div class="seg" id="aligns"><button data-v="left">Left</button><button data-v="justify">Justify</button></div>
-  </div>
-</div>
-
-<div id="tocSheet" class="sheet hidden"><h3>Contents</h3><nav class="toc" id="toc"></nav></div>
-
 <div id="pasteSheet" class="sheet hidden">
   <h3>Paste Markdown</h3>
   <input type="text" id="pasteTitle" placeholder="Title (optional)">
-  <textarea id="pasteText" placeholder="# My notes&#10;&#10;Paste your Markdown here…"></textarea>
+  <textarea id="pasteText" placeholder="# My book&#10;&#10;## Chapter 1&#10;&#10;Paste your Markdown here…"></textarea>
   <button class="btn" id="pasteSave">Add to library</button>
 </div>
-
 <div id="toast" class="hidden"></div>
 <div id="dropzone" class="hidden">Drop to add</div>
 
 <script>
 (function () {
-  'use strict';
+'use strict';
+// ============================================================
+// 1. STATE + STORAGE (same keys as before, so saved books stay)
+// ============================================================
+const KEY_BOOKS = 'quietreader.books.v1';
+const KEY_STAGE = 'quietreader.stage.v1';
+const WPM = 230;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+function load(key, fallback) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; } }
+function save(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; } }
+let books = [], cur = null, memoryOnly = false, saveTimer;
+function saveBooks() {
+  if (!save(KEY_BOOKS, books) && !memoryOnly) { memoryOnly = true; toast('Storage full — new books stay only until you close this page.'); }
+}
+// called by the stage every time the sentence changes
+function onPos(p) {
+  if (!cur) return;
+  cur.sp = p; cur.pct = chunks.length ? Math.min(100, Math.round(Math.min(p + 1, chunks.length) / chunks.length * 100)) : 0;
+  clearTimeout(saveTimer); saveTimer = setTimeout(saveBooks, 400);
+}
 
-  // ============================================================
-  // 1. STATE + STORAGE
-  // ============================================================
-  const KEY_BOOKS = 'quietreader.books.v1';
-  const KEY_SET   = 'quietreader.settings.v1';
-  const WPM = 230;                       // reading speed for "time left"
-  const GAP = 60;                        // hidden gap between pages (px)
+// ============================================================
+// 2. STAGE — parse the book into sentences, pick a card per sentence
+//    (rules + compromise NLP from vendor/, no AI)
+// ============================================================
+const HUES=[218,265,176,338,28,148,196,300,8,122,240,46];
+const KIND={question:['Question',-25],numbers:['Numbers',0],money:['Money',0],years:['When',0],people:['People',0],definition:['Definition',0],contrast:['A turn',15],steps:['Step',0],list:['List',0],heading:['',0],quote:['Quote',-15],plain:['',0]};
+const CONJ=/(^|[\s,;])(but|however|although|though|whereas|instead|on the other hand)\b/i;
+const CONJW=/^(but|however|although|though|whereas|instead)$/i;
+const DEF=/^([^,.;]{2,45}?)\s+((?:is|are)\s+(?:a|an|the|called|defined as|known as)|means|refers to|stands for)\s+/i;
+const H1=/^(chapter|part|book|unit|module|section)\s+(\d+|[ivxlc]+|one|two|three|four|five|six|seven|eight|nine|ten)\b/i;
+const H2=/^(bite|step|tip|point|rule|lesson|topic|story|idea)\s+\d+\b/i;
+const KEY='\u0001';
+// markdown inline -> plain text; **bold** words keep a marker so they can be highlighted
+const inl=s=>s.replace(/!\[[^\]]*\]\([^)]*\)/g,'').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/`([^`]+)`/g,'$1')
+  .replace(/(\*\*|__)(.+?)\1/g,(m,a,b)=>b.trim().split(/\s+/).map(w=>KEY+w).join(' '))
+  .replace(/(^|[\s(])[*_]([^*_\s][^*_]*?)[*_](?=[\s).,;:!?'"]|$)/g,'$1$2').replace(/<[^>]+>/g,'').replace(/\\([*_#`])/g,'$1');
+const clean=s=>s.split(KEY).join('');
+const MONEY=/([$₹€£]\s?\d[\d,.]*(\s?(million|billion|trillion|crore|lakh|thousand|k|m|bn))?|\b\d[\d,.]*\s?(million|billion|trillion|crore|lakh|thousand)?\s?(dollars|rupees|rs\.?|euros|pounds)\b|\b\d[\d,.]*\s?%|\b\d[\d,.]*\s?percent\b)/gi;
+const YEAR=/\b(1[5-9]\d\d|20\d\d)s?\b/g;
+const NAME_STOP=new Set('The A An In On At And But So If When Then This That These Those It He She They We You I My Our Your His Her Their Chapter Part Bite Step Mr Mrs Ms Dr Sir Lord God Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July August September October November December'.split(' '));
 
-  const FONTS = {
-    literata: "'Literata', Georgia, serif",
-    georgia:  "Georgia, 'Times New Roman', serif",
-    atkinson: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-  };
-  const DEFAULT_SET = { theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'white', font:'atkinson', size:19, lh:1.6, margin:28, align:'left', foot:0 };
+let chunks=[],paras=[],heads=[],pos=0,fs=+(load(KEY_STAGE,{}).fs||1);
+let peopleIdx=new Map(); // name -> {first: chunk index}
 
-  const S = {
-    books: [],          // {id, title, text, pos, pct, added, opened}
-    cur: null,          // current book
-    page: 0, total: 1, step: 1,
-    blocks: [],         // top-level elements of the book
-    heads: [],          // {el, level, text, page}
-    words: 0,
-    chrome: false,
-    set: Object.assign({}, DEFAULT_SET),
-    memoryOnly: false   // true if storage is full / blocked
-  };
-
-  const $ = (id) => document.getElementById(id);
-  const content = $('content'), vp = $('vp');
-
-  function load(key, fallback) {
-    try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
-    catch (e) { return fallback; }
-  }
-  function save(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); return true; }
-    catch (e) { return false; }
-  }
-  function saveBooks() {
-    const ok = save(KEY_BOOKS, S.books);
-    if (!ok && !S.memoryOnly) {
-      S.memoryOnly = true;
-      toast('Storage full — new books stay only until you close this page.');
+// ---------- parsing ----------
+function sentences(t){
+  const raw=(t.match(/[^.!?]+(?:[.!?]+["'”’)\]]*|$)/g)||[]).map(s=>s.trim()).filter(Boolean);
+  const out=[];
+  for(const s of raw){
+    const last=out[out.length-1];
+    if(last&&last.split(/\s+/).length<5&&!/\?["'”’)]*$/.test(last)){out[out.length-1]=last+' '+s;continue}
+    if(s.split(/\s+/).length>38){
+      const mid=s.length/2;let best=-1;
+      for(let i=0;i<s.length;i++)if(/[;,:]/.test(s[i])&&(best<0||Math.abs(i-mid)<Math.abs(best-mid)))best=i;
+      if(best>20){out.push(s.slice(0,best+1).trim(),s.slice(best+1).trim());continue}
     }
+    out.push(s);
   }
+  return out;
+}
+function isContrast(s){
+  if(/\bnot only\b/i.test(s)||/\b(nothing|all|anything) but\b/i.test(s))return false;
+  return CONJ.test(s);
+}
+function kindOf(s){
+  if(/\?["'”’)]*$/.test(s))return'question';
+  if(isContrast(s))return'contrast';
+  if(DEF.test(s)&&s.split(/\s+/).length<40)return'definition';
+  if(/^(first|second|third|then|next|finally|lastly)\b,?/i.test(s))return'steps';
+  if(/^["“]|["“][^"”]{12,}["”]/.test(s))return'quote';
+  return'plain';
+}
+function parse(text){
+  const res=[];let p=0,buf=[],lastList=false,quote=false,code=false;
+  const lines=text.replace(/\r/g,'').split('\n');
+  const isMd=lines.some(l=>/^#{1,6}\s+\S/.test(l.trim())||/^(\*\*|__).+\1:?$/.test(l.trim()));
+  const mk=(raw,k,extra)=>{const t=clean(raw);return Object.assign({t,r:raw,k:k||kindOf(t),p},extra)};
+  const flush=()=>{if(!buf.length)return;for(const s of sentences(buf.join(' ')))res.push(mk(s,quote?'quote':null));buf=[];quote=false;p++};
+  const endList=()=>{if(lastList){p++;lastList=false}};
+  const head=(txt,raw)=>{flush();endList();const r=inl(txt).trim();if(clean(r))res.push(mk(r,'heading',{hl:raw}));p++};
+  for(let line of lines){
+    line=line.trim();
+    if(/^(```|~~~)/.test(line)){code=!code;flush();continue}
+    if(code){if(line)buf.push(line);continue}
+    if(!line){flush();endList();continue}
+    if(/^([-*_])(\s*\1){2,}$/.test(line)){flush();endList();continue}            // --- scene break
+    let m;
+    if((m=line.match(/^(#{1,6})\s+(.*?)\s*#*$/))){head(m[2],m[1].length);continue}  // # heading
+    if((m=line.match(/^(\*\*|__)(.+?)\1:?$/))){head(m[2],'b');continue}          // **bold line**
+    if(/^\|.*\|$/.test(line)){if(/^\|[\s:|-]+\|$/.test(line)){if(res.length&&res[res.length-1].tbl)res.pop();continue}
+      flush();res.push(mk(inl(line.slice(1,-1).split('|').map(x=>x.trim()).filter(Boolean).join(' — ')),'list',{tbl:true}));lastList=true;continue}
+    if((m=line.match(/^>\s?(.*)$/))){if(!quote)flush();quote=true;if(m[1])buf.push(inl(m[1]));continue}
+    const li=line.match(/^([-*+•·]|\d+[.)])\s+(.*)$/);
+    if(li&&!H2.test(li[2])){flush();res.push(mk(inl(li[2]),'list'));lastList=true;continue}
+    endList();
+    if(H1.test(line)&&line.split(/\s+/).length<=14){head(line,'c');continue}
+    if(H2.test(line)&&line.split(/\s+/).length<=14){head(line,'s');continue}
+    if(!isMd&&!buf.length&&line.split(/\s+/).length<=9&&!/[.!?,;"”]$/.test(line)){head(line,'s');continue}
+    if(quote)flush();
+    buf.push(inl(line));
+  }
+  flush();
+  // heading levels: lvl 0 = document title, 1 = chapter, 2 = section
+  const hs=res.filter(c=>c.k==='heading');
+  const nums=hs.map(c=>c.hl).filter(x=>typeof x==='number');
+  const minN=Math.min(...nums);
+  const titleIsFirst=hs.length&&hs[0].hl===minN&&nums.filter(n=>n===minN).length===1&&nums.some(n=>n>minN);
+  const chapN=titleIsFirst?Math.min(...nums.filter(n=>n>minN)):minN;
+  hs.forEach((c,i)=>{
+    if(i===0&&titleIsFirst)c.lvl=0;
+    else if(typeof c.hl==='number')c.lvl=c.hl<=chapN?1:2;
+    else c.lvl=c.hl==='c'?1:2;
+  });
+  if(!hs.some(c=>c.lvl===1))hs.forEach(c=>{if(c.lvl===2)c.lvl=1});
+  let g=-1;
+  res.forEach((c,i)=>{const pr=res[i-1];const isL=c.k==='list'||c.k==='steps';
+    if(isL){if(!(pr&&pr.p===c.p&&(pr.k==='list'||pr.k==='steps')))g=i;c.g=g;c.n=i-g+1}});
+  const map=new Map();res.forEach(c=>{if(!map.has(c.p))map.set(c.p,map.size);c.p=map.get(c.p)});
+  // chapter / section of every chunk
+  let ch=-1,sec=-1;
+  res.forEach((c,i)=>{if(c.k==='heading'){if(c.lvl===0){ch=-1;sec=-1}else if(c.lvl===1){ch=i;sec=-1}else sec=i}c.ch=ch;c.sec=sec});
+  return res;
+}
 
-  // ============================================================
-  // 2. MARKDOWN → SAFE HTML
-  // ============================================================
-  function mdToHtml(md) {
-    let html;
-    if (window.marked && marked.parse) {
-      html = marked.parse(md, { gfm: true, breaks: false });
-    } else {
-      html = miniMarkdown(md);   // fallback if the CDN could not load
+// ---------- detectors (no AI: rules + compromise NLP when loaded) ----------
+function peopleOf(s){
+  const found=new Set();
+  if(window.nlp){try{window.nlp(s).people().out('array').forEach(n=>{n=n.replace(/['’]s$/,'').replace(/[^\p{L}\s.'-]/gu,'').trim();if(n.split(/\s+/).length>=1&&/^\p{Lu}/u.test(n)&&!NAME_STOP.has(n))found.add(n)})}catch(e){}}
+  const re=/\b(\p{Lu}[\p{Ll}'’-]+)\s+(\p{Lu}[\p{Ll}'’-]+)\b/gu;let m;
+  while((m=re.exec(s))){if(!NAME_STOP.has(m[1])&&!NAME_STOP.has(m[2]))found.add((m[1]+' '+m[2]).replace(/['’]s$/,''))}
+  // keep longest form: drop "Gates" if "Bill Gates" present
+  const arr=[...found];
+  return arr.filter(a=>!arr.some(b=>b!==a&&b.includes(a)));
+}
+function canon(n){ // map "Gates" or "Bill" back to a full name seen before
+  for(const k of peopleIdx.keys()){const parts=k.split(' ');if(k===n||(n.split(' ').length===1&&parts.includes(n)))return k}
+  return n;
+}
+function moneyOf(s){return[...new Set((s.match(MONEY)||[]).map(x=>x.trim()))].slice(0,3)}
+function yearsOf(s){return[...new Set((s.match(YEAR)||[]))]}
+function unitNumbers(s){
+  const out=[];const re=/\b(\d[\d,.]*)\s+([\p{L}]{3,})/gu;let m;
+  while((m=re.exec(s))&&out.length<3){if(YEAR.test(m[1])){YEAR.lastIndex=0;continue}YEAR.lastIndex=0;
+    if(!/^(and|the|of|to|in|or|on|at|for|is|was|are)$/i.test(m[2]))out.push([m[1],m[2]])}
+  return out;
+}
+function buildPeople(){
+  peopleIdx=new Map();
+  chunks.forEach((c,i)=>{
+    if(c.k==='heading'){c.ppl=[];return}
+    const got=new Set(peopleOf(c.t).map(canon));
+    // a lone surname or first name of someone met before ("Gates worked hard")
+    for(const k of peopleIdx.keys())for(const part of k.split(' '))if(part.length>2&&new RegExp('\\b'+part.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(c.t))got.add(k);
+    c.ppl=[...got].filter(n=>![...got].some(m=>m!==n&&m.includes(n)));
+    c.ppl.forEach(n=>{if(!peopleIdx.has(n))peopleIdx.set(n,{first:i})});
+  });
+}
+// strongest card for this sentence (null = show nothing)
+function showcase(c){
+  if(c.k==='question')return'question';
+  if(c.k==='contrast')return'contrast';
+  if(c.k==='definition'){const m=c.t.match(DEF);if(c.ppl&&c.ppl.some(n=>m[1].includes(n)))return'people';return'definition'}
+  if(c.k==='list'||c.k==='steps')return'list';
+  if(c.ppl&&c.ppl.length)return'people';
+  if(moneyOf(c.t).length)return'money';
+  if(yearsOf(c.t).length)return'years';
+  if(unitNumbers(c.t).length)return'numbers';
+  return null;
+}
+
+// ---------- rendering ----------
+const cut=(s,n)=>{const w=s.trim().split(/\s+/);return w.length>n?w.slice(0,n).join(' ')+'…':s.trim()};
+const initials=n=>n.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+const hueOf=n=>[...n].reduce((a,ch)=>a*31+ch.charCodeAt(0)|0,7)%360;
+
+function render(c){
+  const words=(c.r||c.t).split(/\s+/);
+  const names=new Set((c.ppl||[]).flatMap(n=>n.split(' ')));
+  let turned=false,termEnd=-1;
+  if(c.k==='definition'){const m=c.t.match(DEF);if(m)termEnd=m[1].split(/\s+/).length}
+  const step=Math.min(55,Math.max(18,650/words.length));
+  return words.map((w,i)=>{
+    let cl='w';if(w.startsWith(KEY)&&c.k!=='heading'){cl+=' key';w=w.slice(1)}else w=clean(w);
+    const bare=w.replace(/[^\p{L}\p{N}]/gu,'');
+    if(i<termEnd)cl+=' term';
+    else if(c.k==='contrast'&&!turned&&CONJW.test(bare)){cl+=' conj';turned=true}
+    else if(turned)cl+=' turn';
+    if(/\d/.test(w))cl+=' num';
+    else if(names.has(bare.replace(/s$/,''))||names.has(bare))cl+=' name';
+    return `<span class="${cl}" style="animation-delay:${Math.round(i*step)}ms">${esc(w)}</span>`;
+  }).join(' ');
+}
+
+function mapCard(c){
+  const chs=heads.filter(h=>chunks[h].lvl===1);
+  if(!chs.length)return'';
+  const title=heads.find(h=>chunks[h].lvl===0);
+  const curCh=c.k==='heading'&&c.lvl===1?pos:c.ch;
+  const curSec=c.k==='heading'&&c.lvl===2?pos:c.sec;
+  const ci=chs.indexOf(curCh);
+  let lo=Math.max(0,ci-2),hi=Math.min(chs.length,lo+6);lo=Math.max(0,hi-6);
+  let html=lo>0?`<li class="more">↑ ${lo} earlier</li>`:'';
+  for(let k=lo;k<hi;k++){
+    const h=chs[k],cls=h===curCh?'cur':h<curCh||curCh<0&&false?'done':'';
+    let sub='';
+    if(h===curCh){
+      const secs=heads.filter(x=>chunks[x].lvl===2&&chunks[x].ch===h);
+      const si=secs.indexOf(curSec);
+      if(secs.length)sub=`<ol>${secs.map((x,j)=>`<li data-i="${x}" class="${x===curSec?'cur':x<curSec?'done':''}${Math.abs(j-si)<=1?' near':''}">${esc(cut(chunks[x].t,12))}</li>`).join('')}</ol>`;
     }
-    return sanitize(html);
+    html+=`<li class="${cls}"><div class="ch" data-i="${h}">${esc(cut(chunks[h].t,10))}</div>${sub}</li>`;
   }
-
-  function miniMarkdown(md) {
-    const esc = (s) => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    const inline = (s) => esc(s)
-      .replace(/`([^`]+)`/g, '<code>$1</code>')
-      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
-    return md.split(/\n{2,}/).map((block) => {
-      const h = block.match(/^(#{1,6})\s+(.*)/);
-      if (h) return `<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`;
-      if (/^\s*([-*_])\1{2,}\s*$/.test(block)) return '<hr>';
-      if (/^\d+\.\s/.test(block)) return '<ol>' + block.split(/\n(?=\d+\.\s)/).map(li => `<li>${inline(li.replace(/^\d+\.\s/, ''))}</li>`).join('') + '</ol>';
-      if (/^```/.test(block)) return `<pre><code>${esc(block.replace(/^```.*\n?|```$/g, ''))}</code></pre>`;
-      if (/^>\s?/.test(block)) return `<blockquote><p>${inline(block.replace(/^>\s?/gm, ''))}</p></blockquote>`;
-      if (/^[-*]\s/.test(block)) return '<ul>' + block.split(/\n(?=[-*]\s)/).map(li => `<li>${inline(li.replace(/^[-*]\s/, ''))}</li>`).join('') + '</ul>';
-      return `<p>${inline(block)}</p>`;
-    }).join('\n');
+  if(hi<chs.length)html+=`<li class="more">↓ ${chs.length-hi} more</li>`;
+  return `<div class="card map"><div class="cap">${esc(title!==undefined?cut(chunks[title].t,8):'Where you are')}</div><ol class="toc">${html}</ol></div>`;
+}
+function pinnedQuestion(c){
+  for(let i=pos-1;i>=paras[c.p].start;i--)if(chunks[i].k==='question')return `<div class="card qc pin"><b>?</b><div><div class="cap">Keep in mind</div><p>${esc(chunks[i].t)}</p></div></div>`;
+  return'';
+}
+function where(i){const c=chunks[i];return c.sec>=0?chunks[c.sec].t:c.ch>=0?chunks[c.ch].t:'earlier'}
+function card(c,type){
+  if(type==='question')return `<div class="card qc"><b>?</b><div><div class="cap">A question — read on for the answer</div><p>${esc(c.t)}</p></div></div>`;
+  if(type==='contrast'){
+    const m=c.t.match(CONJ);const idx=m.index+m[1].length;
+    let a=c.t.slice(0,idx).replace(/[,;\s]+$/,''),b=c.t.slice(idx),la='Before';
+    if(a.split(/\s+/).length<3){const pr=chunks[pos-1];a=pr&&pr.k!=='heading'?pr.t:'';la='Before (last line)'}
+    if(!a)return'';
+    return `<div class="card"><div class="cap">The turn</div><div class="split"><div class="a"><small>${la}</small>${esc(cut(a,14))}</div><i>→</i><div class="b"><small>After</small>${esc(cut(b,14))}</div></div></div>`;
   }
-
-  function sanitize(html) {
-    const tpl = document.createElement('template');
-    tpl.innerHTML = html;
-    tpl.content.querySelectorAll('script,iframe,object,embed,style,link,meta,form,input,button').forEach(n => n.remove());
-    tpl.content.querySelectorAll('*').forEach((el) => {
-      [...el.attributes].forEach((a) => {
-        const n = a.name.toLowerCase(), v = a.value.trim().toLowerCase();
-        if (n.startsWith('on')) el.removeAttribute(a.name);
-        if ((n === 'href' || n === 'src') && v.startsWith('javascript:')) el.removeAttribute(a.name);
-      });
-    });
-    return tpl.innerHTML;
+  if(type==='definition'){const m=c.t.match(DEF);
+    return `<div class="card termc"><div class="cap">Term</div><b>${esc(m[1].replace(/^(a|an|the)\s+/i,''))}</b><p>${esc(m[2])} ${esc(cut(c.t.slice(m[0].length),16))}</p></div>`;}
+  if(type==='list'){const items=chunks.filter(x=>x.g===c.g);
+    return `<div class="card"><div class="cap">${items.length} points · ${c.n} of ${items.length}</div><ul class="check">${items.map(x=>`<li data-n="${x.n}" class="${x===c?'cur':x.n<c.n?'done':''}">${esc(cut(x.t,10))}</li>`).join('')}</ul></div>`;}
+  if(type==='people'){
+    const rows=c.ppl.slice(0,3).map(n=>{const f=peopleIdx.get(n).first;
+      const isNew=f===pos;const sub=isNew?esc(cut(c.t,12)):`First met in <b>${esc(cut(where(f),6))}</b>: ${esc(cut(chunks[f].t,9))}`;
+      return `<div class="per" style="--ph:${hueOf(n)}"><div class="av">${esc(initials(n))}</div><div><div class="nm">${esc(n)}${isNew?'<span class="tag">NEW</span>':''}</div><div class="sub">${sub}</div></div></div>`}).join('');
+    const seen=[...peopleIdx.entries()].filter(([n,v])=>v.first<pos&&!c.ppl.includes(n)).map(e=>e[0]).slice(-6);
+    return `<div class="card"><div class="cap">People</div><div class="ppl">${rows}</div>${seen.length?`<div class="others">${seen.map(n=>`<span>${esc(n)}</span>`).join('')}</div>`:''}</div>`;
   }
-
-  function slug(text, used) {
-    let s = text.toLowerCase().replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-') || 'section';
-    let base = s, i = 1;
-    while (used.has(s)) s = base + '-' + (i++);
-    used.add(s);
-    return s;
+  if(type==='money'){const ms=moneyOf(c.t);
+    return `<div class="card"><div class="cap">Money &amp; share</div><div class="stats">${ms.map(x=>`<div class="stat"><b>${esc(x)}</b></div>`).join('')}</div></div>`;}
+  if(type==='years'){
+    const lo0=c.ch>=0?c.ch:0;const all=new Set();
+    for(let i=lo0;i<chunks.length&&(i<=pos||chunks[i].ch===c.ch);i++){if(i>pos)break;yearsOf(chunks[i].t).forEach(y=>all.add(y))}
+    const ys=[...all].map(y=>[y,parseInt(y)]).sort((a,b)=>a[1]-b[1]);const now=new Set(yearsOf(c.t));
+    if(ys.length===1)return `<div class="card"><div class="cap">When</div><div class="big">${esc(ys[0][0])}</div></div>`;
+    const mn=ys[0][1],mx=ys[ys.length-1][1];
+    return `<div class="card"><div class="cap">Timeline so far</div><div class="tl">${ys.map(([y,v])=>`<span class="${now.has(y)?'cur':''}" style="left:${(4+(v-mn)/(mx-mn||1)*92).toFixed(1)}%">${esc(y)}</span>`).join('')}</div></div>`;
   }
+  if(type==='numbers'){const ns=unitNumbers(c.t);
+    return `<div class="card"><div class="cap">The numbers</div><div class="stats">${ns.map(([n,u])=>`<div class="stat"><b>${esc(n)}</b><span>${esc(u)}</span></div>`).join('')}</div></div>`;}
+  return'';
+}
 
-  // ============================================================
-  // 3. LIBRARY
-  // ============================================================
-  function addBook(title, text) {
-    const firstH1 = text.match(/^#\s+(.+)$/m);
-    const book = {
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-      title: (title || (firstH1 && firstH1[1]) || 'Untitled').trim(),
-      text, pos: 0, pct: 0, added: Date.now(), opened: 0
-    };
-    S.books.unshift(book);
-    saveBooks();
-    return book;
-  }
+function endScreen(){
+  const st=$('stage');st.className='on heading';st.style.setProperty('--h',HUES[paras.length%HUES.length]);
+  const words=chunks.reduce((a,c)=>a+(c.k==='heading'?0:c.t.split(/\s+/).length),0);
+  const chs=heads.filter(h=>chunks[h].lvl===1).length;
+  const ppl=[...peopleIdx.keys()];
+  $('kind').innerHTML='<span class="pill">Done</span>';$('prev').textContent='';
+  $('now').innerHTML='<span class="w">You</span> <span class="w" style="animation-delay:80ms">finished</span> <span class="w" style="animation-delay:160ms">it.</span>';
+  $('panel').innerHTML=`<div class="card"><div class="stats"><div class="stat"><b>${words}</b><span>words</span></div>${chs?`<div class="stat"><b>${chs}</b><span>chapters</span></div>`:`<div class="stat"><b>${paras.length}</b><span>scenes</span></div>`}</div></div>`+
+   (ppl.length?`<div class="card"><div class="cap">People you met</div><div class="ppl">${ppl.slice(0,8).map(n=>`<div class="per" style="--ph:${hueOf(n)}"><div class="av">${esc(initials(n))}</div><div><div class="nm">${esc(n)}</div><div class="sub">${esc(cut(where(peopleIdx.get(n).first),7))}</div></div></div>`).join('')}</div></div>`:'');
+  $('where').textContent='The end · ← to go back';
+  road(chunks.length);pos=chunks.length;onPos(pos);
+}
 
-  function renderLibrary() {
-    const list = $('books');
-    list.innerHTML = '';
-    const books = [...S.books].sort((a, b) => (b.opened || b.added) - (a.opened || a.added));
-    if (!books.length) {
-      list.innerHTML = '<div class="empty">No books yet. Open a .md file to start reading.</div>';
-      return;
-    }
-    books.forEach((b) => {
-      const row = document.createElement('div');
-      row.className = 'book';
-      const pct = Math.round(b.pct || 0);
-      row.innerHTML = `
-        <div class="cover">${escapeHtml(b.title.charAt(0).toUpperCase())}</div>
-        <div class="meta">
-          <div class="title">${escapeHtml(b.title)}</div>
-          <div class="sub">${pct ? pct + '% read' : 'New'} · ${Math.max(1, Math.round(countWords(b.text) / WPM))} min</div>
-          <div class="bar"><i style="width:${pct}%"></i></div>
-        </div>
-        <button class="del">Remove</button>`;
-      row.addEventListener('click', (e) => {
-        if (e.target.closest('.del')) return;
-        openBook(b.id);
-      });
-      const del = row.querySelector('.del');
-      del.addEventListener('click', () => {
-        // Two-tap delete (confirm() is blocked in this frame)
-        if (!del.classList.contains('armed')) {
-          del.classList.add('armed'); del.textContent = 'Tap again';
-          setTimeout(() => { del.classList.remove('armed'); del.textContent = 'Remove'; }, 2500);
-          return;
-        }
-        S.books = S.books.filter(x => x.id !== b.id);
-        saveBooks(); renderLibrary();
-      });
-      list.appendChild(row);
-    });
-  }
+function road(at){
+  $('road').innerHTML=paras.map((p,i)=>{const cur=at>=p.start&&at<p.start+p.n;
+    const fill=cur?`<i style="width:${((at-p.start+1)/p.n*100).toFixed(0)}%"></i>`:'';
+    return `<a data-i="${p.start}" style="--n:${p.n};--ph:${HUES[i%HUES.length]}" class="${cur?'cur':at>=p.start+p.n?'past':''}" title="Scene ${i+1}">${fill}</a>`}).join('');
+}
 
-  function readFiles(files) {
-    const arr = [...files].filter(f => /\.(md|markdown|mdown|txt)$/i.test(f.name) || /text/.test(f.type));
-    if (!arr.length) { toast('Only .md or .txt files'); return; }
-    let last = null, done = 0;
-    arr.forEach((f) => {
-      const r = new FileReader();
-      r.onload = () => {
-        const name = f.name.replace(/\.(md|markdown|mdown|txt)$/i, '').replace(/[_-]+/g, ' ');
-        const hasH1 = /^#\s+.+$/m.test(r.result);
-        last = addBook(hasH1 ? null : name, String(r.result));
-        if (++done === arr.length) {
-          if (arr.length === 1) openBook(last.id);
-          else { renderLibrary(); toast(arr.length + ' books added'); }
-        }
-      };
-      r.readAsText(f);
-    });
-  }
+function show(i){
+  if(i>=chunks.length){endScreen();return}
+  const old=chunks[pos];pos=Math.max(0,i);onPos(pos);
+  const c=chunks[pos],st=$('stage');
+  const type=c.k==='heading'?null:showcase(c);
+  const kindKey=type&&type!=='list'?type:c.k;
+  st.className='on '+c.k;
+  st.style.setProperty('--h',(HUES[c.p%HUES.length]+(KIND[kindKey]||KIND.plain)[1]+360)%360);
+  st.style.setProperty('--gx',(25+(c.p*37)%55)+'%');st.style.setProperty('--gy',(15+(c.p*23)%55)+'%');
+  if(!old||old.p!==c.p||old===c){const w=$('wipe');w.classList.remove('go');void w.offsetWidth;w.classList.add('go')}
+  const lab=c.k==='list'||c.k==='steps'?`${KIND[c.k][0]} ${c.n}`:c.k==='heading'?(['Title','Chapter','Section'][c.lvl]):(KIND[kindKey]||KIND.plain)[0];
+  $('kind').innerHTML=lab?`<span class="pill">${esc(lab)}</span>`:'';
+  const p=chunks[pos-1];
+  $('prev').textContent=p&&p.p===c.p&&c.k!=='heading'?p.t:'';
+  $('now').innerHTML=render(c);
+  const extra=type?card(c,type):'';
+  const ppl=type&&type!=='people'&&c.ppl&&c.ppl.length?card(c,'people'):'';
+  const pin=type!=='question'&&c.k!=='heading'&&!ppl?pinnedQuestion(c):'';
+  $('panel').innerHTML=mapCard(c)+extra+ppl+pin;
+  $('read').scrollTop=0;$('panel').scrollTop=0;
+  const cur=$('panel').querySelector('.toc ol li.cur')||$('panel').querySelector('.toc>li.cur .ch'),mp=$('panel').querySelector('.map');
+  if(cur&&mp)mp.scrollTop=Math.max(0,cur.offsetTop-mp.offsetTop-mp.clientHeight/2);
+  const loc=(c.ch>=0?cut(chunks[c.ch].t,6):'')+(c.sec>=0?' › '+cut(chunks[c.sec].t,6):'')+(c.ch>=0||c.sec>=0?' · ':'');
+  $('where').textContent=`${loc}${Math.round((pos+1)/chunks.length*100)}% read`;
+  $('hint').style.display=pos<2?'':'none';
+  road(pos);
+}
+const next=()=>{if(pos<chunks.length)show(pos+1)};
+const back=()=>{if(pos>0)show(pos-1)};
+function setFs(v){fs=Math.max(.8,Math.min(1.4,v));save(KEY_STAGE,{fs});$('stage').style.setProperty('--fs',fs)}
 
-  // ============================================================
-  // 4. READER — open, paginate, turn pages
-  // ============================================================
-  function openBook(id) {
-    const b = S.books.find(x => x.id === id);
-    if (!b) return;
-    S.cur = b;
-    b.opened = Date.now();
-    saveBooks();
 
-    content.innerHTML = mdToHtml(b.text);
-    S.blocks = [...content.children];
-    S.words = countWords(content.textContent);
-
-    // Headings → ids for TOC and internal links
-    const used = new Set();
-    S.heads = [...content.querySelectorAll('h1,h2,h3')].map((el) => {
-      if (!el.id) el.id = slug(el.textContent, used);
-      return { el, level: +el.tagName[1], text: el.textContent, page: 0 };
-    });
-
-    $('bookTitle').textContent = b.title;
-    document.title = b.title + ' · Quiet Reader';
-    $('library').classList.add('hidden');
-    $('reader').classList.remove('hidden');
-    window.__topbarOff = true; document.dispatchEvent(new Event('topbar:off')); // reading = full screen, no shared bar
-    setChrome(false);
-
-    layout(b.pos || 0);
-    // Re-layout once fonts and images settle, keeping position
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
-    content.querySelectorAll('img').forEach(img => img.addEventListener('load', relayout, { once: true }));
-  }
-
-  function closeBook() {
-    saveProgress();
-    S.cur = null;
-    content.innerHTML = '';
-    document.title = 'Quiet Reader';
-    closeSheets();
-    $('reader').classList.add('hidden');
-    $('library').classList.remove('hidden');
-    window.__topbarOff = false; document.dispatchEvent(new Event('topbar:on'));
-    renderLibrary();
-  }
-
-  // Lay out the book as CSS columns, one column = one page.
-  function layout(anchorBlock) {
-    const W = vp.clientWidth;
-    document.documentElement.style.setProperty('--vph', (vp.clientHeight * 0.92) + 'px');
-    content.style.width = W + 'px';
-    content.style.columnWidth = W + 'px';
-    content.style.columnGap = GAP + 'px';
-    content.style.transform = 'translate3d(0,0,0)';
-
-    S.step = W + GAP;
-    S.total = Math.max(1, Math.round((content.scrollWidth + GAP) / S.step));
-    S.heads.forEach(h => { h.page = pageOf(h.el); });
-
-    const target = S.blocks[anchorBlock];
-    go(target ? pageOf(target) : 0, true);
-  }
-
-  function relayout() {
-    if (!S.cur) return;
-    layout(firstBlockOnPage());
-  }
-
-  // Which page an element starts on
-  function pageOf(el) {
-    const left = el.getBoundingClientRect().left - content.getBoundingClientRect().left;
-    return Math.max(0, Math.min(S.total - 1, Math.floor((left + 2) / S.step)));
-  }
-
-  // Index of the first top-level block visible on the current page (binary search)
-  function firstBlockOnPage() {
-    let lo = 0, hi = S.blocks.length - 1, ans = 0;
-    while (lo <= hi) {
-      const mid = (lo + hi) >> 1;
-      if (pageOf(S.blocks[mid]) < S.page) lo = mid + 1;
-      else { ans = mid; hi = mid - 1; }
-    }
-    // If that block started on an earlier page (long paragraph), step back one
-    if (ans > 0 && pageOf(S.blocks[ans]) > S.page) ans -= 1;
-    return ans;
-  }
-
-  function go(p, silent) {
-    S.page = Math.max(0, Math.min(S.total - 1, p));
-    content.style.transform = `translate3d(${-S.page * S.step}px,0,0)`;
-    updateFooter();
-    if (!silent) saveProgressSoon();
-  }
-  const next = () => go(S.page + 1);
-  const prev = () => go(S.page - 1);
-
-  let saveTimer = null;
-  function saveProgressSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(saveProgress, 500); }
-  function saveProgress() {
-    if (!S.cur) return;
-    S.cur.pos = firstBlockOnPage();
-    S.cur.pct = S.total > 1 ? (S.page / (S.total - 1)) * 100 : 100;
-    saveBooks();
-  }
-
-  // ============================================================
-  // 5. FOOTER + PROGRESS
-  // ============================================================
-  const FOOT_MODES = ['page', 'percent', 'chapter', 'book', 'none'];
-
-  function minutesLeft(pages) {
-    const wordsPerPage = S.words / S.total;
-    return Math.max(0, Math.round((pages * wordsPerPage) / WPM));
-  }
-  function fmtMin(m) {
-    if (m < 1) return 'less than a min';
-    if (m < 60) return m + ' min';
-    return Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
-  }
-  function nextChapterPage() {
-    const h = S.heads.filter(x => x.level <= 2 && x.page > S.page)[0];
-    return h ? h.page : S.total;
-  }
-
-  function updateFooter() {
-    const mode = FOOT_MODES[S.set.foot % FOOT_MODES.length];
-    const pct = S.total > 1 ? Math.round((S.page / (S.total - 1)) * 100) : 100;
-    let txt = '';
-    if (mode === 'page') txt = `Page ${S.page + 1} of ${S.total}`;
-    if (mode === 'percent') txt = pct + '%';
-    if (mode === 'chapter') txt = fmtMin(minutesLeft(nextChapterPage() - S.page - 1)) + ' left in chapter';
-    if (mode === 'book') txt = fmtMin(minutesLeft(S.total - S.page - 1)) + ' left in book';
-    $('foot').textContent = txt;
-    $('foot').style.opacity = mode === 'none' ? '0' : '1';
-
-    const seek = $('seek');
-    seek.max = S.total; seek.value = S.page + 1;
-    $('seekLabel').textContent = `Page ${S.page + 1} of ${S.total} · ${pct}%`;
-    $('seekLeft').textContent = fmtMin(minutesLeft(S.total - S.page - 1)) + ' left';
-  }
-
-  // ============================================================
-  // 6. SETTINGS
-  // ============================================================
-  function applySettings() {
-    const s = S.set, root = document.documentElement.style;
-    document.body.className = 't-' + s.theme;
-    root.setProperty('--font', FONTS[s.font] || FONTS.literata);
-    root.setProperty('--size', s.size + 'px');
-    root.setProperty('--lh', s.lh);
-    root.setProperty('--margin', s.margin + 'px');
-    root.setProperty('--align', s.align);
-    const meta = document.querySelector('meta[name=theme-color]');
-    if (meta) meta.content = getComputedStyle(document.body).getPropertyValue('--bg');
-
-    markOn('#themes .swatch', b => b.dataset.t === s.theme);
-    markOn('#fonts button',   b => b.dataset.f === s.font);
-    markOn('#lhs button',     b => +b.dataset.v === s.lh);
-    markOn('#margins button', b => +b.dataset.v === s.margin);
-    markOn('#aligns button',  b => b.dataset.v === s.align);
-    $('sizeIn').value = s.size;
-  }
-  function markOn(sel, test) { document.querySelectorAll(sel).forEach(b => b.classList.toggle('on', test(b))); }
-
-  function setSetting(key, value) {
-    S.set[key] = value;
-    save(KEY_SET, S.set);
-    applySettings();
-    if (key !== 'theme' && key !== 'foot') relayout();
-  }
-
-  // ============================================================
-  // 7. UI — chrome, sheets, toast
-  // ============================================================
-  function setChrome(on) {
-    S.chrome = on;
-    $('topbar').classList.toggle('hidden', !on);
-    $('botbar').classList.toggle('hidden', !on);
-    $('foot').classList.toggle('hidden', on);
-  }
-
-  function openSheet(id) {
-    closeSheets();
-    $('sheetBg').classList.remove('hidden');
-    $(id).classList.remove('hidden');
-  }
-  function closeSheets() {
-    ['aaSheet', 'tocSheet', 'pasteSheet'].forEach(id => $(id).classList.add('hidden'));
-    $('sheetBg').classList.add('hidden');
-  }
-  const sheetOpen = () => !$('sheetBg').classList.contains('hidden');
-
-  function buildToc() {
-    const nav = $('toc');
-    nav.innerHTML = '';
-    if (!S.heads.length) { nav.innerHTML = '<div class="empty">No headings in this book.</div>'; return; }
-    let here = null;
-    S.heads.forEach(h => { if (h.page <= S.page) here = h; });
-    S.heads.forEach((h) => {
-      const a = document.createElement('a');
-      a.href = '#';
-      a.className = 'l' + h.level + (h === here ? ' here' : '');
-      a.innerHTML = `${escapeHtml(h.text)}<span>${h.page + 1}</span>`;
-      a.addEventListener('click', (e) => { e.preventDefault(); closeSheets(); setChrome(false); go(h.page); });
-      nav.appendChild(a);
-    });
-  }
-
-  let toastTimer;
-  function toast(msg) {
-    const t = $('toast');
-    t.textContent = msg; t.classList.remove('hidden');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 2800);
-  }
-
-  // ============================================================
-  // 8. INPUT — taps, swipes, keys, wheel
-  // ============================================================
-  let touch = null;
-  $('reader').addEventListener('touchstart', (e) => {
-    if (e.touches.length !== 1) { touch = null; return; }
-    touch = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
-  }, { passive: true });
-  $('reader').addEventListener('touchend', (e) => {
-    if (!touch || S.chrome || sheetOpen()) return;
-    const dx = e.changedTouches[0].clientX - touch.x, dy = e.changedTouches[0].clientY - touch.y;
-    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - touch.t < 600) {
-      dx < 0 ? next() : prev();
-      touch.swiped = true;
-    }
-  }, { passive: true });
-
-  // Tap zones: left 30% = back, right 70%... Kindle-style: left third back, middle toggles menu, right next
-  $('reader').addEventListener('click', (e) => {
-    if (touch && touch.swiped) { touch = null; return; }
-    if (e.target.closest('.chrome')) return;
-    if (e.target.closest('#foot')) { setSetting('foot', (S.set.foot + 1) % FOOT_MODES.length); return; }
-
-    const link = e.target.closest('a');
-    if (link) {
-      const href = link.getAttribute('href') || '';
-      if (href.startsWith('#')) {
-        e.preventDefault();
-        const t = document.getElementById(decodeURIComponent(href.slice(1)));
-        if (t && content.contains(t)) go(pageOf(t));
+// ============================================================
+// 3. LIBRARY
+// ============================================================
+const countWords = (s) => (s.match(/\S+/g) || []).length;
+const hueOf2 = (s) => [...s].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 7) % 360;
+function addBook(title, text) {
+  const firstH1 = text.match(/^#\s+(.+)$/m);
+  const book = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    title: (title || (firstH1 && firstH1[1].replace(/[*_`]/g, '')) || 'Untitled').trim(), text, sp: 0, pct: 0, added: Date.now(), opened: 0 };
+  books.unshift(book); saveBooks(); return book;
+}
+function renderLibrary() {
+  const list = $('books');
+  const sorted = [...books].sort((a, b) => (b.opened || b.added) - (a.opened || a.added));
+  if (!sorted.length) { list.innerHTML = '<div class="empty">No books yet. Open a .md file to start reading.</div>'; return; }
+  list.innerHTML = '';
+  sorted.forEach((b) => {
+    const row = document.createElement('div');
+    row.className = 'book'; row.tabIndex = 0; row.style.setProperty('--bh', hueOf2(b.title));
+    const pct = Math.round(b.sp ? b.pct || 0 : 0);
+    row.innerHTML = `<div class="cover">${esc(b.title.charAt(0).toUpperCase())}</div>
+      <div class="meta"><div class="title">${esc(b.title)}</div>
+      <div class="sub">${pct ? pct + '% read' : 'New'} · ${Math.max(1, Math.round(countWords(b.text) / WPM))} min</div>
+      <div class="bar"><i style="width:${pct}%"></i></div></div>
+      <button class="del" type="button">Remove</button>`;
+    row.addEventListener('click', (e) => { if (!e.target.closest('.del')) openBook(b.id); });
+    row.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target === row) openBook(b.id); });
+    const del = row.querySelector('.del');
+    del.addEventListener('click', () => {
+      if (!del.classList.contains('armed')) { // two-tap delete (confirm() is blocked)
+        del.classList.add('armed'); del.textContent = 'Tap again';
+        setTimeout(() => { del.classList.remove('armed'); del.textContent = 'Remove'; }, 2500); return;
       }
-      return; // external links open normally
-    }
-    if (String(window.getSelection())) return;   // user is selecting text
-
-    if (S.chrome) { setChrome(false); return; }
-    const x = e.clientX / window.innerWidth;
-    if (x < 0.3) prev();
-    else if (x > 0.7) next();
-    else setChrome(true);
+      books = books.filter(x => x.id !== b.id); saveBooks(); renderLibrary();
+    });
+    list.appendChild(row);
   });
-
-  document.addEventListener('keydown', (e) => {
-    if (!S.cur || /input|textarea/i.test(e.target.tagName)) return;
-    if (e.key === 'Escape') { sheetOpen() ? closeSheets() : S.chrome ? setChrome(false) : closeBook(); return; }
-    if (sheetOpen()) return;
-    if (['ArrowRight', 'PageDown', 'j'].includes(e.key) || (e.key === ' ' && !e.shiftKey)) { e.preventDefault(); next(); }
-    if (['ArrowLeft', 'PageUp', 'k'].includes(e.key) || (e.key === ' ' && e.shiftKey)) { e.preventDefault(); prev(); }
-    if (e.key === 'Home') go(0);
-    if (e.key === 'End') go(S.total - 1);
-    if (e.key === '+' || e.key === '=') setSetting('size', Math.min(30, S.set.size + 1));
-    if (e.key === '-') setSetting('size', Math.max(14, S.set.size - 1));
-    if (e.key === 'm') setChrome(!S.chrome);
+}
+function readFiles(files) {
+  const arr = [...files].filter(f => /\.(md|markdown|mdown|txt)$/i.test(f.name) || /text/.test(f.type));
+  if (!arr.length) { toast('Only .md or .txt files'); return; }
+  let last = null, done = 0;
+  arr.forEach((f) => {
+    const r = new FileReader();
+    r.onload = () => {
+      const name = f.name.replace(/\.(md|markdown|mdown|txt)$/i, '').replace(/[_-]+/g, ' ');
+      last = addBook(/^#\s+.+$/m.test(r.result) ? null : name, String(r.result));
+      if (++done === arr.length) { if (arr.length === 1) openBook(last.id); else { renderLibrary(); toast(arr.length + ' books added'); } }
+    };
+    r.readAsText(f);
   });
-
-  let wheelLock = 0;
-  $('reader').addEventListener('wheel', (e) => {
-    if (S.chrome || sheetOpen()) return;
-    const now = Date.now();
-    if (now - wheelLock < 350 || Math.abs(e.deltaY) + Math.abs(e.deltaX) < 15) return;
-    wheelLock = now;
-    (e.deltaY || e.deltaX) > 0 ? next() : prev();
-  }, { passive: true });
-
-  let resizeTimer;
-  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(relayout, 150); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) saveProgress(); });
-  window.addEventListener('pagehide', saveProgress);
-
-  // ============================================================
-  // 9. WIRING — buttons
-  // ============================================================
-  $('openBtn').onclick = () => $('fileIn').click();
-  $('fileIn').onchange = (e) => { readFiles(e.target.files); e.target.value = ''; };
-  $('pasteBtn').onclick = () => { $('pasteTitle').value = ''; $('pasteText').value = ''; openSheet('pasteSheet'); };
-  $('pasteSave').onclick = () => {
-    const text = $('pasteText').value;
-    if (!text.trim()) { toast('Nothing to add'); return; }
-    const b = addBook($('pasteTitle').value.trim() || null, text);
-    closeSheets(); openBook(b.id);
-  };
-  $('libTheme').onclick = () => {
-    const order = ['white', 'sepia', 'dark', 'black'];
-    setSetting('theme', order[(order.indexOf(S.set.theme) + 1) % order.length]);
-  };
-
-  $('backBtn').onclick = closeBook;
-  $('aaBtn').onclick = () => openSheet('aaSheet');
-  $('tocBtn').onclick = () => { buildToc(); openSheet('tocSheet'); };
-  $('fsBtn').onclick = async () => {
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await document.documentElement.requestFullscreen();
-    } catch (err) { toast('Full screen is not allowed here'); }
-  };
-  $('sheetBg').onclick = closeSheets;
-
-  $('seek').oninput = (e) => { $('seekLabel').textContent = `Page ${e.target.value} of ${S.total}`; };
-  $('seek').onchange = (e) => go(+e.target.value - 1);
-
-  document.querySelectorAll('#themes .swatch').forEach(b => b.onclick = () => setSetting('theme', b.dataset.t));
-  document.querySelectorAll('#fonts button').forEach(b => b.onclick = () => setSetting('font', b.dataset.f));
-  document.querySelectorAll('#lhs button').forEach(b => b.onclick = () => setSetting('lh', +b.dataset.v));
-  document.querySelectorAll('#margins button').forEach(b => b.onclick = () => setSetting('margin', +b.dataset.v));
-  document.querySelectorAll('#aligns button').forEach(b => b.onclick = () => setSetting('align', b.dataset.v));
-  $('sizeIn').onchange = (e) => setSetting('size', +e.target.value);
-  $('sizeDown').onclick = () => setSetting('size', Math.max(14, S.set.size - 1));
-  $('sizeUp').onclick = () => setSetting('size', Math.min(30, S.set.size + 1));
-
-  // Drag & drop anywhere
-  let dragDepth = 0;
-  window.addEventListener('dragenter', (e) => { e.preventDefault(); dragDepth++; $('dropzone').classList.remove('hidden'); });
-  window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('dropzone').classList.add('hidden'); } });
-  window.addEventListener('dragover', (e) => e.preventDefault());
-  window.addEventListener('drop', (e) => {
-    e.preventDefault(); dragDepth = 0; $('dropzone').classList.add('hidden');
-    if (e.dataTransfer.files.length) readFiles(e.dataTransfer.files);
-  });
-
-  // ============================================================
-  // 10. HELPERS + START
-  // ============================================================
-  function countWords(s) { return (s.match(/\S+/g) || []).length; }
-  function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
-
-  const WELCOME = `# How to read here
-
-Welcome. This is a quiet place for your Markdown files — no feeds, no badges, no noise.
-
-## Turning pages
-
-- **Tap the right side** of the screen (or swipe left) for the next page.
-- **Tap the left side** (or swipe right) to go back.
-- **Tap the middle** to show the menu. Tap again to hide it.
-
-On a computer, use the **arrow keys**, **space**, or your **mouse wheel**. Press **Esc** to go back to the library.
-
-## Making it yours
-
-Open the menu and tap **Aa** to change the theme, font, size, line spacing, margins and alignment. Your choices are remembered.
-
-Tap the small line at the bottom of the page to switch between *page number*, *percent*, *time left in chapter*, *time left in book*, or nothing at all.
-
-## Your books
-
-Go back to the **Library** and open any \`.md\` file, or paste text. Your place in each book is saved on this device.
-
-> Tip: Install this as an app from the Library (or Chrome menu → *Install app*). It then opens full screen and works without internet.
-
----
-
-Remove this guide from the library any time. Happy reading.`;
-
-  S.set = Object.assign({}, DEFAULT_SET, load(KEY_SET, {}));
-  S.books = load(KEY_BOOKS, null);
-  if (!Array.isArray(S.books)) { S.books = []; addBook('How to read here', WELCOME); }
-  applySettings();
+}
+function openBook(id) {
+  const b = books.find(x => x.id === id); if (!b) return;
+  chunks = parse(b.text);
+  if (!chunks.length) { toast('This book has no text'); return; }
+  cur = b; b.opened = Date.now(); saveBooks();
+  paras = []; chunks.forEach((c, i) => { if (!paras[c.p]) paras[c.p] = { start: i, n: 0 }; paras[c.p].n++; });
+  heads = chunks.map((c, i) => c.k === 'heading' ? i : -1).filter(i => i >= 0);
+  buildPeople();
+  document.title = b.title + ' · Quiet Reader';
+  $('library').classList.add('hidden');
+  window.__topbarOff = true; document.dispatchEvent(new Event('topbar:off')); // reading = full screen, no shared bar
+  setFs(fs); pos = 0;
+  const start = Number.isInteger(b.sp) && b.sp < chunks.length ? b.sp : 0;
+  show(start);
+}
+function closeBook() {
+  clearTimeout(saveTimer); saveBooks();
+  cur = null; chunks = [];
+  $('stage').className = ''; document.title = 'Quiet Reader · dhvl1992';
+  $('library').classList.remove('hidden');
+  window.__topbarOff = false; document.dispatchEvent(new Event('topbar:on'));
   renderLibrary();
+}
+let toastTimer;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 2800); }
+function openSheet(id) { $('sheetBg').classList.remove('hidden'); $(id).classList.remove('hidden'); }
+function closeSheets() { $('pasteSheet').classList.add('hidden'); $('sheetBg').classList.add('hidden'); }
 
-  // ============================================================
-  // 11. INSTALLABLE APP (PWA) — offline cache + install button
-  // ============================================================
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('sw.js').then((reg) => {
-      // A new version was downloaded in the background → tell the reader once
-      reg.addEventListener('updatefound', () => {
-        const nw = reg.installing;
-        nw && nw.addEventListener('statechange', () => {
-          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-            toast('Update ready — reopen the app to use it.');
-          }
-        });
-      });
-    }).catch(() => {});
-  }
+// ============================================================
+// 4. EVENTS
+// ============================================================
+const reading = () => $('stage').classList.contains('on');
+$('openBtn').onclick = () => $('fileIn').click();
+$('fileIn').onchange = (e) => { readFiles(e.target.files); e.target.value = ''; };
+$('pasteBtn').onclick = () => { $('pasteTitle').value = ''; $('pasteText').value = ''; openSheet('pasteSheet'); };
+$('pasteSave').onclick = () => {
+  const text = $('pasteText').value;
+  if (!text.trim()) { toast('Nothing to add'); return; }
+  const b = addBook($('pasteTitle').value.trim() || null, text); closeSheets(); openBook(b.id);
+};
+$('sheetBg').onclick = closeSheets;
+$('where').onclick = (e) => { e.stopPropagation(); if (innerWidth <= 820 && pos < chunks.length) { $('stage').classList.toggle('showmap'); const c = $('panel').querySelector('.toc ol li.cur') || $('panel').querySelector('.toc>li.cur'), mp = $('panel').querySelector('.map'); if (c && mp) mp.scrollTop = Math.max(0, c.offsetTop - mp.clientHeight / 2); } };
+$('panel').addEventListener('click', (e) => { const t = e.target.closest('.toc [data-i]'); if (!t) return; e.stopPropagation(); $('stage').classList.remove('showmap'); show(+t.dataset.i); });
+$('exit').onclick = (e) => { e.stopPropagation(); closeBook(); };
+$('small').onclick = (e) => { e.stopPropagation(); setFs(fs - .1); };
+$('big').onclick = (e) => { e.stopPropagation(); setFs(fs + .1); };
+$('road').addEventListener('click', (e) => { e.stopPropagation(); const a = e.target.closest('a'); if (a) show(+a.dataset.i); });
+$('main').addEventListener('click', (e) => {
+  if ($('stage').classList.contains('showmap')) { $('stage').classList.remove('showmap'); return; }
+  if (String(getSelection()) || e.target.closest('#panel')) return;
+  (e.clientX < innerWidth * .3 ? back : next)();
+});
+let tx = null;
+$('stage').addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; }, { passive: true });
+$('stage').addEventListener('touchend', (e) => { if (tx === null) return; const dx = e.changedTouches[0].clientX - tx; tx = null; if (Math.abs(dx) > 50) { e.preventDefault(); (dx < 0 ? next : back)(); } });
+document.addEventListener('keydown', (e) => {
+  if (/input|textarea/i.test(e.target.tagName)) { if (e.key === 'Escape') closeSheets(); return; }
+  if (!reading()) { if (e.key === 'Escape') closeSheets(); return; }
+  if ([' ', 'Enter', 'ArrowRight', 'ArrowDown', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); }
+  else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); back(); }
+  else if (e.key === 'Escape') { $('stage').classList.contains('showmap') ? $('stage').classList.remove('showmap') : closeBook(); }
+  else if (e.key === '+' || e.key === '=') setFs(fs + .1);
+  else if (e.key === '-') setFs(fs - .1);
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && cur) saveBooks(); });
+window.addEventListener('pagehide', () => { if (cur) saveBooks(); });
+let dragDepth = 0;
+window.addEventListener('dragenter', (e) => { e.preventDefault(); dragDepth++; $('dropzone').classList.remove('hidden'); });
+window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('dropzone').classList.add('hidden'); } });
+window.addEventListener('dragover', (e) => e.preventDefault());
+window.addEventListener('drop', (e) => { e.preventDefault(); dragDepth = 0; $('dropzone').classList.add('hidden'); if (e.dataTransfer.files.length) readFiles(e.dataTransfer.files); });
+// when the NLP file finishes loading, re-detect people quietly
+window.addEventListener('load', () => { if (window.nlp && cur) { buildPeople(); show(pos); } });
 
-  // Installing happens from the shared top bar (one app "dhvl1992" for everything)
+const WELCOME = `# How to read here
 
-  // Ask the browser not to clear saved books when space is low
-  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+## Chapter 1: The stage
+
+**Bite 1: One sentence at a time**
+
+Your text plays one sentence at a time, so your eyes always have one clear job. Tap the right side or press Space to move on, and tap the left side to go back.
+
+Every paragraph is a new scene with its own colour. The thin road at the bottom shows every scene, and you can tap any part of it to jump.
+
+**Bite 2: The side panel**
+
+The panel keeps a map of the book: chapters, sections and where you are. A card appears only when a sentence earns one, but plain sentences stay quiet.
+
+Why does a card appear only sometimes? A card that shows up for every line becomes noise, and noise is boring.
+
+## Chapter 2: What the cards show
+
+**Bite 1: People and numbers**
+
+Ravi Mehta opened a small shop in 1998 with ₹2 lakh. Ravi later said he lost 60% of his stock in the 2019 flood.
+
+A timeline is a line that places events in the order they happened.
+
+**Bite 2: Lists**
+
+- Write your book in Markdown.
+- Open it from the Library.
+- Read one scene at a time.
+
+> "Read less, but read with your whole attention."`;
+
+books = load(KEY_BOOKS, null);
+if (!Array.isArray(books)) { books = []; addBook('How to read here', WELCOME); }
+renderLibrary();
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    reg.addEventListener('updatefound', () => {
+      const nw = reg.installing;
+      nw && nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) toast('Update ready — reopen the app to use it.'); });
+    });
+  }).catch(() => {});
+}
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 })();
 </script>
+<!-- People finder (compromise NLP, MIT), hosted in this repo by .github/workflows/vendor-nlp.yml. Optional: rules still work without it. -->
+<script src="vendor/compromise.js" async></script>
 <!-- Shared top bar (logo → home, account menu): /topbar.js in the hub repo -->
 <script src="/topbar.js"></script>
 </body>
